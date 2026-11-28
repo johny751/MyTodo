@@ -57,8 +57,8 @@
     },
     {
       "path": "android/d408/version-history.json",
-      "bytes": 31802,
-      "sha256": "dd6bcb0e472f35782a4afb48826251e6f3864b95166eb7253fcda6441ba96daf",
+      "bytes": 35326,
+      "sha256": "ba74141e3f49fa67b96b5d997bbb43d208c0e9333186101b545f25d0e5b2235e",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -513,8 +513,8 @@
     },
     {
       "path": "tests/d4-09/windows/native-ui.ps1",
-      "bytes": 64586,
-      "sha256": "0f3d9f78e0fab5e6af323497961bfb0d8da545944b87fc4da7385eb43eecf36e",
+      "bytes": 64876,
+      "sha256": "495c6fa04ad58b1a3f7e07186a484a5dd78a31d0225afba031e9b3ec5bf905d7",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -531,8 +531,8 @@
     },
     {
       "path": "tests/d4-09/windows/package.mjs",
-      "bytes": 8524,
-      "sha256": "33afb94cff40538a5bb83fe7afc240c5fe1849754b2154747ab6d661ac48a876",
+      "bytes": 10328,
+      "sha256": "d743ab68d5ec01df53eeabb44b0a5284aa01cd18e9df43d6abba0f96f2d3821d",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

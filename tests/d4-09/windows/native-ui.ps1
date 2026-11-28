@@ -38,7 +38,7 @@ $captures=[Collections.Generic.List[object]]::new()
 $commands=[Collections.Generic.List[object]]::new()
 $readbacks=[Collections.Generic.List[object]]::new()
 $script:gui=$null;$script:main=$null;$script:work=$null;$script:timer=$null;$script:feedback=$null
-$script:outTask=$null;$script:errTask=$null;$script:readIndex=0;$script:processIndex=0;$script:dialogIndex=0
+$script:outTask=$null;$script:errTask=$null;$script:readIndex=0;$script:processIndex=0;$script:dialogIndex=0;$script:captureIndex=0
 $script:desktopBefore=$null;$script:desktopAfter=$null;$script:desktopRestored=$null
 $fatalError=$null;$startedAtUtc=[DateTime]::UtcNow.ToString('o');$script:activeCase='startup'
 $scale=$Dpi/96.0
@@ -179,13 +179,15 @@ function Capture([string]$Name,[long]$Handle,[switch]$ObserveOnly){
     $left=[Math]::Max($desktop.Left,$w.Left);$top=[Math]::Max($desktop.Top,$w.Top);$right=[Math]::Min($desktop.Left+$desktop.Width,$w.Right);$bottom=[Math]::Min($desktop.Top+$desktop.Height,$w.Bottom)
     $width=$right-$left;$height=$bottom-$top;Assert ($width -gt 0 -and $height -gt 0) 'Screenshot has no visible area'
     $null=[D409.NativeUiDriver]::CheckPoint($Handle,[int](($client.Left+$client.Right)/2),[int](($client.Top+$client.Bottom)/2))
+    $script:captureIndex++;$stem=('native-{0}-{1}-{2:D4}-{3}' -f $Dpi,$script:activeCase,$script:captureIndex,$Name)
+    $original=Join-Path $evidenceRoot "screenshots/$stem.png";$preview=Join-Path $evidenceRoot "screenshots/$stem.preview.jpg";$windowRecord=Join-Path $evidenceRoot "screenshots/$stem.windows.json"
+    foreach($file in @($original,$preview,$windowRecord)){if(Test-Path -LiteralPath $file){throw "Capture would overwrite existing evidence: $file"}}
     # Copy actual visible pixels. PrintWindow cannot prove selection/scroll visibility.
     $image=[Drawing.Bitmap]::new($width,$height);$g=[Drawing.Graphics]::FromImage($image)
     try{$g.CopyFromScreen($left,$top,0,0,[Drawing.Size]::new($width,$height))}finally{$g.Dispose()}
-    $stem="native-$Dpi-$Name";$original=Join-Path $evidenceRoot "screenshots/$stem.png";$preview=Join-Path $evidenceRoot "screenshots/$stem.preview.jpg"
     try{$image.Save($original,[Drawing.Imaging.ImageFormat]::Png);$ratio=[Math]::Min(1.0,960.0/[Math]::Max($width,$height));$pw=[Math]::Max(1,[int]($width*$ratio));$ph=[Math]::Max(1,[int]($height*$ratio));$thumb=[Drawing.Bitmap]::new($pw,$ph);$draw=[Drawing.Graphics]::FromImage($thumb);try{$draw.DrawImage($image,0,0,$pw,$ph);$thumb.Save($preview,[Drawing.Imaging.ImageFormat]::Jpeg)}finally{$draw.Dispose();$thumb.Dispose()}}finally{$image.Dispose()}
     $captures.Add([ordered]@{name=$Name;caseId=$script:activeCase;original="screenshots/$stem.png";preview="screenshots/$stem.preview.jpg";captureMethod='CopyFromScreen actual foreground pixels';window=$w;client=$client;desktop=$desktop;crop=@{left=$left;top=$top;width=$width;height=$height};width=$width;height=$height;previewWidth=$pw;previewHeight=$ph;previewToOriginalX=$width/[double]$pw;previewToOriginalY=$height/[double]$ph;sha256=(Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash.ToLowerInvariant();previewSha256=(Get-FileHash -LiteralPath $preview -Algorithm SHA256).Hash.ToLowerInvariant()})
-    Write-Json (Join-Path $evidenceRoot "screenshots/$stem.windows.json") (Windows)
+    Write-Json $windowRecord (Windows)
 }
 function Reachable([long]$Handle){$w=[D409.NativeUiDriver]::Describe($Handle);Assert ($w.Visible) "Hidden required control $($w.ControlId)";$client=[D409.NativeUiDriver]::Client($w.Root);Assert ($w.Left -ge $client.Left -and $w.Top -ge $client.Top -and $w.Right -le $client.Right -and $w.Bottom -le $client.Bottom) "Control $($w.ControlId) outside client";if($w.Enabled){$target=if($w.ClassName -in @('Static','msctls_progress32')){$w.Root}else{$Handle};$null=[D409.NativeUiDriver]::CheckPoint($target,[int](($w.Left+$w.Right)/2),[int](($w.Top+$w.Bottom)/2))};return $w}
 function Reachable-Children([long]$Root){
