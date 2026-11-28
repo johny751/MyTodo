@@ -275,6 +275,28 @@ export const candidateCases = [
     await a.navigate('archive'); assert.ok((await get(a, 'document.querySelector("main").textContent')).includes(items[1].title));
     await a.screenshot('archived-without-stale-preview');
   }},
+  {id: 'W409-U13', name: 'Touch cross-quadrant drop keeps the valid preview target under the pointer without scrolling the page', async run(a) {
+    try {
+      await a.configure(412, 915, true);
+      await a.reload();
+      await a.navigate('tasks');
+      await a.click(action('quadrant-focus', '0'));
+      const before = await get(a, 'D4Prototype.repo.getTask("d4-task-0")');
+      assert.equal(await get(a, 'document.querySelectorAll(".quadrant-peek").length'), 3);
+      const drag = await a.touchDrag('.single-quadrant [data-task-id="d4-task-0"] .task-title', '.quadrant-peek[data-quadrant="1"]');
+      const after = await get(a, 'D4Prototype.repo.getTask("d4-task-0")');
+      assert.equal(after.quadrant, 1, 'A real touch release on the preview commits the move: ' + JSON.stringify({drag, quadrant: after.quadrant}));
+      assert.equal(drag.beforeRelease.targetQuadrant, '1');
+      assert.equal(drag.beforeRelease.dropTarget, true);
+      assert.equal(drag.beforeRelease.mainScrollTop, drag.mainScrollTopBefore, 'A valid preview drop zone does not auto-scroll the page');
+      assert.equal(drag.afterRelease.mainScrollTop, drag.mainScrollTopBefore, 'The page remains at the same scroll position after release');
+      assert.equal(drag.afterRelease.activeGesture, false);
+      for (const key of Object.keys(before).filter(key => !['quadrant', 'order'].includes(key))) assert.deepEqual(after[key], before[key], key);
+      await a.screenshot('touch-cross-quadrant-drop');
+    } finally {
+      await a.configure(1440, 960, false);
+    }
+  }},
   {id: 'W409-U12', name: 'Feedback editor preserves actual selected file bytes and draft during unrelated repaint and saves through existing flow', async run(a) {
     await a.configure(412, 900, true); await a.navigate('feedback'); await a.click(action('personal-feedback-new'));
     await a.fill(field('personal-feedback', 'title'), 'D409 UI with original image');

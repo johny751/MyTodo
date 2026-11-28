@@ -237,8 +237,8 @@
     },
     {
       "path": "prototypes/d4-01/app.js",
-      "bytes": 66611,
-      "sha256": "97c53f74028cad171e3d3950b36cce59c0f5717ec80601d2b72fa265af614b0d",
+      "bytes": 66633,
+      "sha256": "fca395cf7e0cc31a8f3ef67061b0327343502b09c2501c6172970e2420798a1c",
       "reason": "Authorized shared Web presentation or content navigation band; original model storage and business remainder protected"
     },
     {
@@ -249,8 +249,8 @@
     },
     {
       "path": "prototypes/d4-01/mobile-controls.js",
-      "bytes": 9656,
-      "sha256": "2cfd4426352f67e0655fff47b6945825b56c9cf6064e02b996529a073b5ca515",
+      "bytes": 9668,
+      "sha256": "d3b68e1176b430473e56e7b4eaf8b54ff843a8ebf122dc538d03512cefe06055",
       "reason": "Authorized shared Web presentation or content navigation band; original model storage and business remainder protected"
     },
     {
@@ -447,14 +447,14 @@
     },
     {
       "path": "tests/d4-09/web/candidate-cases.mjs",
-      "bytes": 27148,
-      "sha256": "96c07346b604d5ad8140b9e69b54709d234319575fb2ee319c304dde97d84f68",
+      "bytes": 28705,
+      "sha256": "307afa52242a4a96494370294b953cb6097411eac1c7bf6a394a93068504194f",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
       "path": "tests/d4-09/web/candidate-driver.mjs",
-      "bytes": 11272,
-      "sha256": "225ed233707fda2a05e251abdf8c16d20be44285fffbabc5e40248f35cfdb793",
+      "bytes": 14490,
+      "sha256": "af05022f34c22807b23ddc97688e7219e55bf7cd5d073c8e6e77e631d14753d6",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -502,8 +502,8 @@
     {
       "path": "tests/d4-09/windows/legacy-debugger.c",
       "reason": "Cloud-only external exception diagnostics and matching symbols; original regression and product business code preserved",
-      "bytes": 15991,
-      "sha256": "f5bcc1d73c77d544702677bb870b29dbcc178f1e4f34ab47b6ea88a8a60b7321"
+      "bytes": 19184,
+      "sha256": "d86a895d131f8f2314cf5475a10a62c66d05db511d74980cbb28bf681dbdc2f2"
     },
     {
       "path": "tests/d4-09/windows/legacy-drag-diagnostics.ps1",

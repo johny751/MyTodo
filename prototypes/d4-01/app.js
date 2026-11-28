@@ -1,7 +1,7 @@
 (function () {
  'use strict';
  const D=window.DemoDomain,H=D.helpers,W=window.DemoWorkPages,P=window.DemoPersonalPages,M=window.DemoMobileControls,L=window.DemoLegacyPages;
- const today=H.dayKey(),shift=n=>H.shiftDate(today,'day',n),stamp=new Date().toISOString();
+ const today=H.dayKey(),shift=n=>H.shiftDate(today,'day',n),stamp=new Date(today+'T00:00:00.000Z').toISOString();
  const titles=['确认本周交付清单','准备项目评审材料','处理关键依赖反馈','安排产品界面评审','完善任务详情交互','整理下月产品计划','回收协作方意见','确认周会时间','跟进材料补充','整理团队工作资料','梳理知识库目录','记录本周工作复盘','完成上次交付核对','整理历史会议纪要'];
  const quadrants=[0,0,0,1,1,1,2,2,2,3,3,1,0,3];
  const projects=[{id:'project-delivery',name:'交付推进',description:'围绕交付里程碑，推进材料、协作和验收。',archived:false},{id:'project-product',name:'产品迭代',description:'保留成熟任务体验，完善工作管理界面。',archived:false},{id:'project-operations',name:'团队运营',description:'维护日常协作和团队资料。',archived:false}];

@@ -14,6 +14,7 @@ static FILE *events;
 static HANDLE target;
 static DWORD targetId;
 static DWORD64 productImageBase;
+static wchar_t productImagePath[32768];
 static wchar_t output[32768];
 static unsigned exceptionCount, captureCount;
 static int symbolReady, captureErrors;
@@ -38,12 +39,44 @@ static void error_event(const char *operation,DWORD error) {
     fputs("{\"type\":\"diagnostic-error\",\"operation\":",events);quoted(operation);
     fprintf(events,",\"win32Error\":%lu",error);finish_event();
 }
+static DWORD image_size(HANDLE process,DWORD64 base) {
+    IMAGE_DOS_HEADER dos={0};IMAGE_NT_HEADERS64 nt={0};SIZE_T got=0;
+    if(!ReadProcessMemory(process,(void *)(uintptr_t)base,&dos,sizeof(dos),&got)||got!=sizeof(dos)||dos.e_magic!=IMAGE_DOS_SIGNATURE||dos.e_lfanew<=0||dos.e_lfanew>=1048576)return 0;
+    if(!ReadProcessMemory(process,(void *)(uintptr_t)(base+dos.e_lfanew),&nt,sizeof(nt),&got)||got!=sizeof(nt)||nt.Signature!=IMAGE_NT_SIGNATURE||nt.FileHeader.Machine!=IMAGE_FILE_MACHINE_AMD64)return 0;
+    return nt.OptionalHeader.SizeOfImage;
+}
+static void product_pdb_search_event(void) {
+    char imagePath[MAX_PATH+1]={0};SYMSRV_INDEX_INFO index={0};index.sizeofstruct=sizeof(index);
+    int pathConverted=WideCharToMultiByte(CP_ACP,0,productImagePath,-1,imagePath,MAX_PATH+1,0,0)>0;
+    BOOL indexed=pathConverted&&SymSrvGetFileIndexInfo(imagePath,&index,0);DWORD indexError=indexed?ERROR_SUCCESS:GetLastError();
+    wchar_t searchPath[32768]=L"",pdbName[MAX_PATH+1]=L"",foundPath[32768]=L"";
+    BOOL searchReady=symbolReady&&SymGetSearchPathW(target,searchPath,32768);
+    int pdbNameConverted=indexed&&index.pdbfile[0]&&MultiByteToWideChar(CP_ACP,0,index.pdbfile,-1,pdbName,MAX_PATH+1)>0;
+    BOOL found=pdbNameConverted&&searchReady&&SymFindFileInPathW(target,searchPath,pdbName,&index.guid,index.age,0,SSRVOPT_GUIDPTR,foundPath,0,0);
+    DWORD findError=found?ERROR_SUCCESS:GetLastError();
+    fputs("{\"type\":\"pdb-search\",\"imagePath\":",events);quoted_wide(productImagePath);
+    fprintf(events,",\"searchPathAvailable\":%s,\"searchPath\":",searchReady?"true":"false");quoted_wide(searchPath);
+    fprintf(events,",\"indexAvailable\":%s,\"indexError\":%lu,\"pdbName\":",indexed?"true":"false",indexError);quoted(index.pdbfile);
+    fprintf(events,",\"pdbAge\":%lu,\"pdbGuid\":\"%08lx-%04x-%04x-",index.age,index.guid.Data1,index.guid.Data2,index.guid.Data3);
+    for(int i=0;i<8;i++)fprintf(events,"%02x",index.guid.Data4[i]);
+    fprintf(events,"\",\"found\":%s,\"findError\":%lu,\"foundPath\":",found?"true":"false",findError);quoted_wide(foundPath);finish_event();
+}
 static void load_module(HANDLE file,LPVOID base) {
     wchar_t name[32768]=L"";
     if (file) GetFinalPathNameByHandleW(file,name,32768,FILE_NAME_NORMALIZED);
-    DWORD64 loaded=symbolReady?SymLoadModuleExW(target,file,*name?name:0,0,(DWORD64)(uintptr_t)base,0,0,0):0;
-    fprintf(events,"{\"type\":\"module\",\"base\":\"0x%llx\",\"path\":",(unsigned long long)(uintptr_t)base);
-    quoted_wide(name);fprintf(events,",\"symbolsLoadedBase\":\"0x%llx\"",(unsigned long long)loaded);finish_event();
+    DWORD64 address=(DWORD64)(uintptr_t)base;int isProduct=address==productImageBase;
+    const wchar_t *imageName=isProduct&&*productImagePath?productImagePath:(*name?name:0);
+    DWORD previousOptions=symbolReady?SymGetOptions():0;
+    if(isProduct&&symbolReady)SymSetOptions(previousOptions&~SYMOPT_DEFERRED_LOADS);
+    DWORD64 loaded=symbolReady?SymLoadModuleExW(target,file,imageName,0,address,isProduct?image_size(target,address):0,0,0):0;
+    DWORD loadError=loaded?ERROR_SUCCESS:GetLastError();
+    if(isProduct&&symbolReady)SymSetOptions(previousOptions);
+    IMAGEHLP_MODULE64 module={0};module.SizeOfStruct=sizeof(module);
+    int moduleAvailable=symbolReady&&SymGetModuleInfo64(target,address,&module);
+    fprintf(events,"{\"type\":\"module\",\"base\":\"0x%llx\",\"path\":",(unsigned long long)address);
+    quoted_wide(name);fprintf(events,",\"imageName\":");quoted_wide(imageName?imageName:L"");
+    fprintf(events,",\"symbolsLoadedBase\":\"0x%llx\",\"loadError\":%lu,\"moduleInfoAvailable\":%s,\"symbolType\":%d,\"pdbUnmatched\":%s,\"loadedPdb\":",(unsigned long long)loaded,loadError,moduleAvailable?"true":"false",moduleAvailable?(int)module.SymType:0,moduleAvailable&&module.PdbUnmatched?"true":"false");
+    if(moduleAvailable)quoted(module.LoadedPdbName);else fputs("null",events);finish_event();
     if (file) CloseHandle(file);
 }
 static void frame_event(unsigned index,DWORD64 address) {
@@ -128,7 +161,7 @@ static int inside_temp(const wchar_t *path) {
 }
 int wmain(int argc,wchar_t **argv) {
     if(argc!=3||!admitted_environment()||!inside_temp(argv[1])||!inside_temp(argv[2]))return 64;
-    wcscpy_s(output,32768,argv[2]);
+    wcscpy_s(output,32768,argv[2]);wcscpy_s(productImagePath,32768,argv[1]);
     wchar_t path[32768],command[32768],symbols[32768];
     swprintf_s(path,32768,L"%ls\\debug-events.jsonl",output);
     HANDLE eventFile=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,0);
@@ -161,6 +194,7 @@ int wmain(int argc,wchar_t **argv) {
     SymSetOptions(SYMOPT_DEFERRED_LOADS|SYMOPT_LOAD_LINES|SYMOPT_EXACT_SYMBOLS|SYMOPT_FAIL_CRITICAL_ERRORS|SYMOPT_NO_PROMPTS|SYMOPT_IGNORE_NT_SYMPATH|SYMOPT_NO_IMAGE_SEARCH);
     symbolReady=SymInitializeW(target,symbols,FALSE);
     if(!symbolReady){++captureErrors;error_event("SymInitialize",GetLastError());}
+    else product_pdb_search_event();
     ULONGLONG start=GetTickCount64(),terminatedAt=terminationRequested?start:0;
     while(!exited) {
         if(!terminationRequested&&GetTickCount64()-start>=180000){timedOut=1;terminationRequested=1;terminatedAt=GetTickCount64();if(!TerminateProcess(target,1460)){fatal=1;error_event("TerminateProcess-timeout",GetLastError());}}

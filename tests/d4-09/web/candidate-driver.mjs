@@ -56,6 +56,55 @@ export function createDriver({evaluate, cmd, trace, result, write, out, sha, spe
       await cmd('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1});
       await a.settle();
     },
+    async touchDrag(source, target, {hold = 3200, steps = 12, interval = 35} = {}) {
+      await a.hit(target);
+      await a.hit(source);
+      const sourceHit = await a.hit(source, {scroll: false});
+      const targetHit = await a.hit(target, {scroll: false});
+      assert.equal(sourceHit.ok, true, 'Touch drag source must be visible and hit-testable');
+      assert.equal(targetHit.ok, true, 'Touch drop target must remain visible and hit-testable');
+      const start = sourceHit.points.find(point => point.ok);
+      const finish = targetHit.points.find(point => point.ok);
+      const mainScrollTopBefore = await evaluate('document.querySelector("main")?.scrollTop ?? null');
+      let touching = false;
+      try {
+        await cmd('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: start.x, y: start.y}]});
+        touching = true;
+        await pause(hold);
+        assert.equal(await evaluate('!!document.querySelector(".task-row.dragging")'), true, 'The same held touch activates a task row');
+        for (let step = 1; step <= steps; step++) {
+          await cmd('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{
+            x: start.x + (finish.x - start.x) * step / steps,
+            y: start.y + (finish.y - start.y) * step / steps
+          }]});
+          await pause(interval);
+        }
+        const beforeRelease = await evaluate(`(()=>{
+          const target=document.querySelector(${JSON.stringify(target)}),hit=document.elementFromPoint(${finish.x},${finish.y}),rect=target?.getBoundingClientRect();
+          return {mainScrollTop:document.querySelector('main')?.scrollTop??null,documentScrollTop:document.scrollingElement?.scrollTop??null,
+            targetQuadrant:target?.dataset.quadrant??null,targetRect:rect?{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom}:null,
+            dropTarget:!!target?.classList.contains('drop-target'),hitMatches:!!target&&!!hit&&(target===hit||target.contains(hit)),
+            hit:hit?{tag:hit.tagName.toLowerCase(),classes:hit.getAttribute('class')}:null,
+            draggingTaskIds:[...document.querySelectorAll('.task-row.dragging')].map(row=>row.dataset.taskId)};
+        })()`);
+        const evidence = {mainScrollTopBefore, beforeRelease};
+        trace({case: spec.id, kind: 'touch-drag-drop-observation', ...evidence});
+        log({touchDrag: evidence});
+        assert.equal(beforeRelease.hitMatches, true, 'The dragged pointer must still hit the visible target: ' + JSON.stringify(evidence));
+        await cmd('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        touching = false;
+        await pause(550);
+        await a.settle();
+        const afterRelease = await evaluate(`(()=>({mainScrollTop:document.querySelector('main')?.scrollTop??null,
+          documentScrollTop:document.scrollingElement?.scrollTop??null,
+          activeGesture:!!document.querySelector('.dragging,.drag-ghost,.drop-target,.swiping')}))()`);
+        const result = {...evidence, afterRelease};
+        log({touchDrag: result});
+        return result;
+      } finally {
+        if (touching) await cmd('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
+      }
+    },
     async fill(selector, value) {
       // Selects and date/number fields use DOM value + native bubbling events.
       // Keyboard-specific cases use text()/key() instead; reports distinguish both.
