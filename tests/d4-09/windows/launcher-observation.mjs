@@ -90,7 +90,7 @@ async function runAttempt(number){
   await fs.mkdir(attemptRoot);
   const result={attempt:number,evidenceDirectory:`launcher-attempts/${attemptName}`,runnerStarted:false,
     exitCode:null,signal:null,spawnError:null,receiptStatus:null,receiptIdentityVerified:false,
-    inputBytesStable:false,retryablePortRead:false,passed:false,evidenceRetained:false};
+    inputBytesStable:false,retryablePortRead:false,passed:false,evidenceRetained:false,attemptRecordFinalized:false};
   const stdoutChunks=[],stderrChunks=[];
   const stdoutState={totalBytes:0,savedBytes:0,truncated:false};
   const stderrState={totalBytes:0,savedBytes:0,truncated:false};
@@ -165,14 +165,20 @@ async function runAttempt(number){
     result.wrapperError=serializedError(error);
   }
   result.finishedAt=new Date().toISOString();
+  const attemptRecordPath=path.join(retainedRoot,'retry-attempt-record.json');
+  const pendingRecordPath=attemptRecordPath+'.pending';
   try{
-    await fs.writeFile(path.join(attemptRoot,'retry-attempt-record.json'),JSON.stringify(result,null,2)+'\n',{flag:'wx'});
     await fs.rename(attemptRoot,retainedRoot);
     result.evidenceRetained=true;
+    result.attemptRecordFinalized=true;
+    await fs.writeFile(pendingRecordPath,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+    await fs.rename(pendingRecordPath,attemptRecordPath);
   }catch(error){
     result.evidenceRetentionError=serializedError(error);
-    result.evidenceRetained=await exists(attemptRoot);
-    if(result.evidenceRetained)result.unarchivedEvidencePath=path.relative(temp,attemptRoot).replaceAll('\\','/');
+    result.evidenceRetained=await exists(retainedRoot);
+    result.attemptRecordFinalized=false;
+    if(!result.evidenceRetained&&await exists(attemptRoot))
+      result.unarchivedEvidencePath=path.relative(temp,attemptRoot).replaceAll('\\','/');
   }
   return result;
 }
@@ -180,15 +186,16 @@ async function runAttempt(number){
 try{
   const first=await runAttempt(1);
   summary.attempts.push(first);
-  if(first.retryablePortRead&&first.inputBytesStable&&first.evidenceRetained){
+  if(first.retryablePortRead&&first.inputBytesStable&&first.evidenceRetained&&first.attemptRecordFinalized){
     summary.retryApplied=true;
     const second=await runAttempt(2);
     summary.attempts.push(second);
   }
   summary.firstAttemptFailurePreserved=summary.attempts[0]?.retryablePortRead===true&&
-    summary.attempts[0]?.evidenceRetained===true&&Boolean(summary.attempts[0]?.runnerReceiptSha256);
+    summary.attempts[0]?.evidenceRetained===true&&summary.attempts[0]?.attemptRecordFinalized===true&&
+    Boolean(summary.attempts[0]?.runnerReceiptSha256);
   const final=summary.attempts.at(-1);
-  summary.status=final?.passed&&summary.attempts.every(attempt=>attempt.evidenceRetained)?'passed':'failed';
+  summary.status=final?.passed&&summary.attempts.every(attempt=>attempt.evidenceRetained&&attempt.attemptRecordFinalized)?'passed':'failed';
   summary.finishedAt=new Date().toISOString();
 }catch(error){
   summary.wrapperError=serializedError(error);
@@ -198,6 +205,7 @@ try{
 await fs.writeFile(summaryPath,JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({kind:summary.kind,status:summary.status,sourceSHA:summary.sourceSHA,runId:summary.runId,
   attempts:summary.attempts.map(attempt=>({attempt:attempt.attempt,passed:attempt.passed,
-    retryablePortRead:attempt.retryablePortRead,evidenceRetained:attempt.evidenceRetained})),
+    retryablePortRead:attempt.retryablePortRead,evidenceRetained:attempt.evidenceRetained,
+    attemptRecordFinalized:attempt.attemptRecordFinalized})),
   retryApplied:summary.retryApplied,firstAttemptFailurePreserved:summary.firstAttemptFailurePreserved}));
 if(summary.status!=='passed')process.exitCode=1;

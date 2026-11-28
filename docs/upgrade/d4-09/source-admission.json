@@ -549,8 +549,8 @@
     },
     {
       "path": "tests/d4-09/windows/launcher-observation.mjs",
-      "bytes": 12157,
-      "sha256": "ce7ac3d741ec1e2361083743c76741babd2f81ad1c416c38c93964e2bdcfabd8",
+      "bytes": 12641,
+      "sha256": "20b10a80e4e0d8af3e84d6711a8b0ff2286859d9088578034cc314dc76a9254a",
       "reason": "Hosted-only Windows launcher observation retries once for an exact DevToolsActivePort EBUSY while preserving and identity-checking every attempt"
     },
     {
