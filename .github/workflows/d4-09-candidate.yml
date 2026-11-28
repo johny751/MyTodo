@@ -99,7 +99,7 @@ jobs:
         if: runner.os == 'Windows'
         env:
           D4_PREVIEW_CI_INSPECT: '1'
-        run: node tests/d4-ui/run-windows-launcher.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
+        run: node tests/d4-09/windows/launcher-observation.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,6 +113,7 @@ jobs:
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/*.txt
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/*.zip
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/screenshots
+            ${{ runner.temp }}/d4-ui-${{ github.run_id }}/launcher-attempts/
             ${{ runner.temp }}/d408-web-results/*.json
             ${{ runner.temp }}/d408-web-results/*.jsonl
             ${{ runner.temp }}/d408-web-results/*.txt

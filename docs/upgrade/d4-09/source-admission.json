@@ -15,9 +15,9 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 32516,
-      "sha256": "d7aa1749c664f725ac3d320427b87090211eac8f7150f2544b85c48ddef762f9",
-      "reason": "Authorized hosted-only Windows heap-corruption diagnostic orchestration and preserved failure artifacts"
+      "bytes": 32601,
+      "sha256": "d2119673ca623d96fdaa6b987b437268ebc165caa4eec6527d6d0b2c1c01bf6b",
+      "reason": "Authorized hosted-only D4-09 source binding, build, regression, bounded Windows launcher observation retries and artifact orchestration"
     },
     {
       "path": ".github/workflows/d4-09-design.yml",
@@ -548,6 +548,12 @@
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
+      "path": "tests/d4-09/windows/launcher-observation.mjs",
+      "bytes": 12157,
+      "sha256": "ce7ac3d741ec1e2361083743c76741babd2f81ad1c416c38c93964e2bdcfabd8",
+      "reason": "Hosted-only Windows launcher observation retries once for an exact DevToolsActivePort EBUSY while preserving and identity-checking every attempt"
+    },
+    {
       "path": "tests/d4-09/windows/run-debugger.mjs",
       "reason": "Cloud-only external exception diagnostics and matching symbols; original regression and product business code preserved",
       "bytes": 7374,
@@ -564,12 +570,6 @@
       "bytes": 20780,
       "sha256": "74502e4055457c93097e6c1fb33af508705b05f40e3e2b1b8d6b2cbb2f55488e",
       "reason": "Authorized hosted-only Windows heap-corruption diagnostic orchestration and preserved failure artifacts"
-    },
-    {
-      "path": "tests/d4-ui/run-windows-launcher.mjs",
-      "bytes": 21270,
-      "sha256": "1709f0652aed347af58f536d170986a4100caa90c7f2b793abbee136aecf475e",
-      "reason": "Hosted Windows launcher acceptance retries transient EBUSY reads while Chrome creates DevToolsActivePort; endpoint and package checks remain unchanged"
     },
     {
       "path": "windows/d408-feedback.c",
