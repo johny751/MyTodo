@@ -239,7 +239,7 @@
       "path": "prototypes/d4-01/app.js",
       "bytes": 66633,
       "sha256": "fca395cf7e0cc31a8f3ef67061b0327343502b09c2501c6172970e2420798a1c",
-      "reason": "Authorized shared Web presentation or content navigation band; original model storage and business remainder protected"
+      "reason": "Authorized deterministic Demo seed timestamp stabilization and shared Web presentation; original model storage and business remainder protected"
     },
     {
       "path": "prototypes/d4-01/index.html",
@@ -251,7 +251,7 @@
       "path": "prototypes/d4-01/mobile-controls.js",
       "bytes": 9668,
       "sha256": "d3b68e1176b430473e56e7b4eaf8b54ff843a8ebf122dc538d03512cefe06055",
-      "reason": "Authorized shared Web presentation or content navigation band; original model storage and business remainder protected"
+      "reason": "Authorized D4-09 mobile drag edge and cross-quadrant autoscroll behavior; original task storage and other baseline behavior protected"
     },
     {
       "path": "prototypes/d4-01/personal-pages.js",
@@ -922,10 +922,18 @@
     {
       "path": "prototypes/d4-01/app.js",
       "start": "(function () {\n 'use strict';\n const D=window.De",
+      "end": "stamp=new Date(",
+      "sha256": "0b6678bfe4e5e9e7f2905f57799c3d68f396f2e89445b5a118809f603c8a5dc2",
+      "bytes": 233,
+      "reason": "Preserve original Demo seed setup while isolating the reviewed timestamp expression"
+    },
+    {
+      "path": "prototypes/d4-01/app.js",
+      "start": ").toISOString();\n const titles=",
       "end": " function context(){return {get state(){return c",
-      "sha256": "3c40dca76d61408a7cdc293f831f2aab9646bfa9141fac6741201e086ab2e13d",
-      "bytes": 10398,
-      "reason": "Unchanged original source outside authorized presentation edits"
+      "sha256": "c635c2f429a8421a1131183542a5633d618ec908342a539e02de7f74bacb7735",
+      "bytes": 10150,
+      "reason": "Preserve the remaining original Demo seed data and initialization"
     },
     {
       "path": "prototypes/d4-01/app.js",
@@ -1144,6 +1152,11 @@
           "op": "replaceRangeFromBaseline",
           "start": " function dashboard(){",
           "end": " function options("
+        },
+        {
+          "op": "replaceExact",
+          "text": "new Date(today+'T00:00:00.000Z')",
+          "replacement": "new Date()"
         }
       ]
     },
@@ -1293,6 +1306,11 @@
           "op": "replaceExact",
           "text": "x<=22||!modal&&!target.closest(",
           "replacement": "x<=22||!target.closest("
+        },
+        {
+          "op": "replaceExact",
+          "text": " function scroll(){if(!gesture?.active)return;const g=gesture,list=g.subtask?g.zone:g.zone?.querySelector('.quadrant-list');if(list){const r=list.getBoundingClientRect(),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);if(g.y<top+42)list.scrollTop-=10;else if(g.y>bottom-42)list.scrollTop+=10;}else if(!g.zone){const main=g.row.closest('.modal-body')||document.querySelector('main');if(g.y<100)main.scrollTop-=10;else if(g.y>innerHeight-75)main.scrollTop+=10;}hit(g.x,g.y);frame=requestAnimationFrame(scroll);}",
+          "replacement": " function scroll(){if(!gesture?.active)return;const g=gesture,list=g.subtask?g.zone:g.zone?.querySelector('.quadrant-list');if(list){const r=list.getBoundingClientRect(),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);if(g.y<top+42)list.scrollTop-=10;else if(g.y>bottom-42)list.scrollTop+=10;}else{const main=g.row.closest('.modal-body')||document.querySelector('main');if(g.y<100)main.scrollTop-=10;else if(g.y>innerHeight-75)main.scrollTop+=10;}hit(g.x,g.y);frame=requestAnimationFrame(scroll);}"
         }
       ]
     }
