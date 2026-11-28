@@ -32,7 +32,7 @@ const receipt={kind:'d4-03-packaged-windows-launcher-observation',version:1,sour
   runId:env.GITHUB_RUN_ID,runAttempt:env.GITHUB_RUN_ATTEMPT,startedAt:new Date().toISOString(),status:'failed',
   scope:'Exact packaged CMD, installed browser, headed synthetic page readiness only. Separate from full browser regression, original Win32, production integration and user-machine acceptance.',
   runner:{os:env.RUNNER_OS,environment:env.RUNNER_ENVIRONMENT,image:env.ImageOS,imageVersion:env.ImageVersion},
-  commands:[],observations:[],runtimeExceptions:[],cdpMethods:[],checks:[],cleanup:{status:'not-started'}};
+  commands:[],observations:[],runtimeExceptions:[],cdpMethods:[],devToolsPortReadBusyCount:0,checks:[],cleanup:{status:'not-started'}};
 let scratch, marker, profile, launchAt, expectedExecutable, expectedRawUrl, lastOwnership={processes:[]}, ws, failure;
 let sessionId, counter=0;
 const pending=new Map();
@@ -139,7 +139,7 @@ try {
   const activePortFile=path.join(profile,'DevToolsActivePort'),discoveryDeadline=Date.now()+45_000;
   let endpoint;
   while(Date.now()<discoveryDeadline){
-    const bytes=await fs.readFile(activePortFile).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+    const bytes=await fs.readFile(activePortFile).catch(error=>{if(error.code==='ENOENT')return null;if(error.code==='EBUSY'){receipt.devToolsPortReadBusyCount++;return null;}throw error;});
     if(bytes){
       check('Owned DevToolsActivePort is bounded',bytes.length>0&&bytes.length<=4096);
       const lines=bytes.toString('utf8').trim().split(/\r?\n/);

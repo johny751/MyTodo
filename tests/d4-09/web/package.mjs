@@ -22,8 +22,8 @@ const uiReport=await json(path.join(ui,'d409-web-results.json'));
 identity(uiReport,'suiteSourceSHA','attempt');assert.equal(uiReport.appSourceSHA,e.GITHUB_SHA);
 assert.equal(uiReport.kind,'d409-candidate-ui-independent-real-browser');assert.equal(uiReport.variant,'service');
 assert.equal(uiReport.htmlSha256,htmlHash);assert.equal(uiReport.buildReceiptSha256,sha(await fs.readFile(path.join(app,'build-receipt.json'))));
-assert.deepEqual(uiReport.counts,{planned:14,executed:14,passed:14,failed:0,notExecuted:0});assert.deepEqual(uiReport.infrastructureErrors,[]);
-const uiIds=[...Array.from({length:12},(_,i)=>'W409-U'+String(i+1).padStart(2,'0')),'W409-S01','W409-S02'];
+assert.deepEqual(uiReport.counts,{planned:15,executed:15,passed:15,failed:0,notExecuted:0});assert.deepEqual(uiReport.infrastructureErrors,[]);
+const uiIds=[...Array.from({length:13},(_,i)=>'W409-U'+String(i+1).padStart(2,'0')),'W409-S01','W409-S02'];
 assert.deepEqual(uiReport.cases.map(c=>c.id).sort(),uiIds.sort());assert.ok(uiReport.cases.every(c=>c.status==='passed'));
 await fs.mkdir(out);const files=[];
 async function write(name,bytes){await fs.writeFile(path.join(out,name),bytes,{flag:'wx'});files.push(name);}
@@ -31,7 +31,7 @@ async function copy(from,to){await write(to,await fs.readFile(from));}
 await write(htmlName,html);await copy(path.join(app,'build-receipt.json'),'build-receipt.json');await copy(path.join(app,'browser-results.json'),'legacy-164-results.json');await copy(path.join(app,'d408-legacy-artifact-binding.json'),'legacy-artifact-binding.json');await copy(path.join(features,'d408-web-results.json'),'feature-21-results.json');await copy(path.join(services,'d408-web-results.json'),'service-3-results.json');await copy(path.join(app,'OFL.txt'),'OFL.txt');await copy(path.join(app,'COPYRIGHT.txt'),'COPYRIGHT.txt');
 await copy(path.join(root,'tests/d4-08/WEB-SERVICE-README.md'),'SERVICE-BOUNDARY.md');
 await copy(path.join(work,'d408-web-results.json'),'work-2-results.json');
-await copy(path.join(ui,'d409-web-results.json'),'ui-14-results.json');
+await copy(path.join(ui,'d409-web-results.json'),'ui-15-results.json');
 const launcher=await fs.readFile(path.join(root,'prototypes/d4-03-platforms/windows/open-isolated-preview.cmd'),'utf8');assert.equal(launcher.split('mytodo-d4-03-demo.html').length,3);await write('open-isolated-preview.cmd',launcher.replaceAll('mytodo-d4-03-demo.html',htmlName));
 const readme=`# MyTodo D4-09 Web UI 隔离候选
 
@@ -43,14 +43,14 @@ const readme=`# MyTodo D4-09 Web UI 隔离候选
 源码：${e.GITHUB_SHA}
 Actions run：${e.GITHUB_RUN_ID}，attempt：${e.GITHUB_RUN_ATTEMPT}
 
-五套报告独立列示：D4-09 新界面 14/14；旧浏览器回归 164/164；D4-08 新 Web 功能 21/21；实际挂载的隔离 V2 service 3/3；工作关系和模板保全专项 2/2。新界面报告与原四套分别核对同一 HTML 和构建收据。各套报告分别列出数量，不合并通过率。旧 runner 外部绑定记录证明测试前后 HTML 哈希一致；三套新 runner 各自记录同一 HTML 哈希，打包门禁核对精确 case ID。完整原始截图、输入轨迹、存储快照、控制台与 Actions 日志另随本次 CI 证据归档保留。
+五套报告独立列示：D4-09 新界面 15/15；旧浏览器回归 164/164；D4-08 新 Web 功能 21/21；实际挂载的隔离 V2 service 3/3；工作关系和模板保全专项 2/2。新界面报告与原四套分别核对同一 HTML 和构建收据。各套报告分别列出数量，不合并通过率。旧 runner 外部绑定记录证明测试前后 HTML 哈希一致；三套新 runner 各自记录同一 HTML 哈希，打包门禁核对精确 case ID。完整原始截图、输入轨迹、存储快照、控制台与 Actions 日志另随本次 CI 证据归档保留。
 
 仅使用隔离合成数据。没有生产数据库迁移、真实用户数据、生产同步、LAN/WebDAV 或 D2 接入。服务面板证明浏览器专用存储链；旧 SQLite 服务测试是另一条证据链。Android 原生生命周期、系统导航与 Win32 能力以各自报告为准。D4 和 issue #1 的生产阻断未解除。
 
 SIL OFL 1.1 字体许可与版权见 OFL.txt、COPYRIGHT.txt。候选验收不能视为生产准入或签名升级批准。
 `;
 await write('README.md',readme);
-const manifest={kind:'d409-web-candidate-package-content',sourceSHA:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,htmlSha256:htmlHash,storageKeys:['mytodo-d4-03-demo-v1','mytodo-d408-v2-isolated-v1'],suites:[{name:'d409-ui',passed:14,planned:14},{name:'legacy',passed:164,planned:164},{name:'features',passed:21,planned:21},{name:'mounted-service',passed:3,planned:3},{name:'work-preservation',passed:2,planned:2}],productionAdmission:false,files:[]};
+const manifest={kind:'d409-web-candidate-package-content',sourceSHA:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,htmlSha256:htmlHash,storageKeys:['mytodo-d4-03-demo-v1','mytodo-d408-v2-isolated-v1'],suites:[{name:'d409-ui',passed:15,planned:15},{name:'legacy',passed:164,planned:164},{name:'features',passed:21,planned:21},{name:'mounted-service',passed:3,planned:3},{name:'work-preservation',passed:2,planned:2}],productionAdmission:false,files:[]};
 for(const file of files){const b=await fs.readFile(path.join(out,file));manifest.files.push({file,bytes:b.length,sha256:sha(b)});}
 await write('MANIFEST.json',JSON.stringify(manifest,null,2)+'\n');
 const sums=[];for(const file of files)sums.push(sha(await fs.readFile(path.join(out,file)))+'  '+file);await write('SHA256SUMS.txt',sums.join('\n')+'\n');
