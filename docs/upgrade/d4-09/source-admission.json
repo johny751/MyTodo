@@ -15,9 +15,9 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 30811,
-      "sha256": "2e59e3a9dde798f2e7f99c0bbeca5ba16b866d5e72b21eaf80e298750096fb28",
-      "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
+      "bytes": 32516,
+      "sha256": "d7aa1749c664f725ac3d320427b87090211eac8f7150f2544b85c48ddef762f9",
+      "reason": "Authorized hosted-only Windows heap-corruption diagnostic orchestration and preserved failure artifacts"
     },
     {
       "path": ".github/workflows/d4-09-design.yml",
@@ -57,9 +57,9 @@
     },
     {
       "path": "android/d408/version-history.json",
-      "bytes": 35326,
-      "sha256": "ba74141e3f49fa67b96b5d997bbb43d208c0e9333186101b545f25d0e5b2235e",
-      "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
+      "bytes": 37089,
+      "sha256": "510d19ae37f77f8c5b57ec801ffb77b78fb6a1607b0b885644a9af9f8eebf191",
+      "reason": "Verified candidate build-history source and exact prior build provenance"
     },
     {
       "path": "docs/upgrade/d4-09/ANDROID-PROTOTYPE-FIRST-CI-REPAIR.md",
@@ -150,6 +150,12 @@
       "bytes": 1647,
       "sha256": "c9c9b44b20eb17078aa1d31bc2864c709db22a7bf74d962f1181c0b3a164f340",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
+    },
+    {
+      "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
+      "bytes": 3226,
+      "sha256": "488feac735a07030891e69521d06853c25f9af7288ec643798498528b6362113",
+      "reason": "D4-09 verified drag counts, UI clipping finding and ASan evidence boundary"
     },
     {
       "path": "docs/upgrade/d4-09/PROTOTYPE-FIRST-CI-GATE-REPAIR.md",
@@ -483,9 +489,9 @@
     },
     {
       "path": "tests/d4-09/windows/TimerHistoryProbe.cs",
-      "bytes": 5828,
-      "sha256": "6f3b4022551d9aac82f34ae7db0c9e8342ce0164c4270a9ba520082738f5f9c0",
-      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+      "bytes": 6565,
+      "sha256": "652e55b453abbc0d40f541fa196ef86fd14550f652255c8a5a4777f86d8fd888",
+      "reason": "Read-only exact native history item and client geometry probe"
     },
     {
       "path": "tests/d4-09/windows/build-debugger.mjs",
@@ -549,9 +555,15 @@
     },
     {
       "path": "tests/d4-09/windows/timer-history-ui.ps1",
-      "bytes": 33748,
-      "sha256": "fa28d4adf7b152cb4538126443f0b9bab5cdaf289e3c3048e3a875fa5ff46611",
-      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+      "bytes": 34134,
+      "sha256": "976fee4a708cede0285a1246c1598f4dad1f4aa492d1c53a0a31642630ce0f8f",
+      "reason": "D4-09 two-line history item visibility assertions at both DPIs"
+    },
+    {
+      "path": "tests/d4-09/windows/windows-asan-drag.mjs",
+      "bytes": 20780,
+      "sha256": "74502e4055457c93097e6c1fb33af508705b05f40e3e2b1b8d6b2cbb2f55488e",
+      "reason": "Authorized hosted-only Windows heap-corruption diagnostic orchestration and preserved failure artifacts"
     },
     {
       "path": "windows/d408-feedback.c",
@@ -574,8 +586,8 @@
     {
       "path": "windows/d408-timer.c",
       "bytes": 39907,
-      "sha256": "00eb171e014e95e3842fe572d6536c79ad4be726ce709700f8c000570b070a1c",
-      "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
+      "sha256": "c0485cb4c51e084df9b36dcf9bf5de294b8a9d84aba13c046eb51c87c9f3d0fe",
+      "reason": "D4-09 compact timer layout with full-height two-line history list"
     },
     {
       "path": "windows/d408-work.c",

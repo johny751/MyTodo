@@ -160,7 +160,7 @@ static void timer_layout(void){
   ui_move(control(T_MODE),U(18),U(234),U(148),U(180));ui_move(control(T_FOCUS),U(184),U(234),U(86),U(30));ui_move(control(T_BREAK),U(286),U(234),U(86),U(30));ui_move(control(T_SAVE),U(390),U(234),width-U(372),U(30));
   ui_move(GetDlgItem(timerWindow,4599),U(18),U(276),width,U(20));ui_move(control(T_TASK),U(18),U(300),width,U(260));int ids[]={T_START,T_PAUSE,T_RESUME,T_END,T_FINISH,T_REST,T_RESET,T_ACK};for(int i=0;i<8;i++)ui_move(control(ids[i]),U(18)+(i%4)*(width/4),U(344+(i/4)*42),width/4-U(8),U(34));
   ui_move(GetDlgItem(timerWindow,5225),U(18),U(434),width,U(24));
-  ui_move(control(T_SUMMARY),U(18),U(466),width,U(68));ui_move(control(T_HISTORY),U(18),U(542),width,max(U(40),r.bottom-U(608)));
+  ui_move(control(T_SUMMARY),U(18),U(466),width,U(68));ui_move(control(T_HISTORY),U(18),U(542),width,max(U(60),r.bottom-U(608)));
  }
  ui_move(GetDlgItem(timerWindow,5226),U(18),r.bottom-U(48),U(160),U(32));
  ui_move(control(T_CLOSE),r.right-U(132),r.bottom-U(48),U(108),U(32));RedrawWindow(timerWindow,0,0,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);return;

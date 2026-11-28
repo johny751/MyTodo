@@ -136,6 +136,7 @@ function Check-List([string]$Size){
     if($Size -ceq 'minimum'){[D409.NativeUiDriver]::Resize($script:timer,[int](650*$scale),[int](680*$scale))}else{[D409.NativeUiDriver]::Fit($script:timer,[int](1180*$scale),[int](820*$scale))};Flush-Trace
     $list=Select-History;$button=Control $script:timer 5226 'Button';$null=Reachable $list;$buttonInfo=Reachable $button;Assert ($buttonInfo.Text -ceq '查看完整记录') 'Full-record button caption changed'
     $geometry=[D409.TimerHistoryProbe]::Describe($list);Assert (($geometry.Style -band 0x00100000) -ne 0) 'History LISTBOX lacks WS_HSCROLL';Assert ($geometry.HorizontalExtent -gt $geometry.ClientWidth) 'Long history row has no usable horizontal extent'
+    $requiredItemHeight=[int][Math]::Ceiling(42*$scale);Assert ($geometry.ClientHeight -ge $requiredItemHeight) "History list client is only $($geometry.ClientHeight) pixels high; the two-line row needs at least $requiredItemHeight";Assert ($geometry.ItemHeight -ge $requiredItemHeight -and $geometry.ItemFullyVisible) 'The complete two-line history item is clipped by the list client'
     Capture ($Size+'-selected-list') $script:timer;$null=Assert-History ($Size+'-list');return @{list=$geometry;button=$buttonInfo;window=[D409.NativeUiDriver]::Describe($script:timer);row=[D409.NativeUiDriver]::ListText($list,0)}
 }
 function Check-Detail([string]$Size,[string]$EntryMethod){

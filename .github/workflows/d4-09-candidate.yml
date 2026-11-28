@@ -190,7 +190,7 @@ jobs:
   windows-native:
     if: github.ref == 'refs/heads/d4/d4-09-design-candidate-1'
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     env:
       EXPECTED_SOURCE_SHA: ${{ github.sha }}
     steps:
@@ -206,6 +206,7 @@ jobs:
       - name: Verify admitted source before native build
         run: node tests/d4-09/scope.mjs
       - name: Build actual candidate Win32 executable with isolated entry guard
+        id: d404build
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d4-04-build" | Out-Null
@@ -258,6 +259,22 @@ jobs:
             ${{ runner.temp }}/d4-04-evidence/
           include-hidden-files: true
           if-no-files-found: error
+      - name: Three fixed MSVC AddressSanitizer drag runs for D404
+        if: ${{ always() && !cancelled() && steps.d404build.outcome == 'success' }}
+        timeout-minutes: 30
+        run: >-
+          node tests/d4-09/windows/windows-asan-drag.mjs
+          "$env:GITHUB_WORKSPACE" d404
+          "$env:RUNNER_TEMP/d4-04-build/MyTodo-Native-Candidate.exe"
+          "$env:RUNNER_TEMP/d4-04-evidence/native-regression.json"
+          "$env:RUNNER_TEMP/d409-asan-d404-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d409-asan-d404-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d409-asan-d404-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: warn
 
   android-services:
     if: github.ref == 'refs/heads/d4/d4-09-design-candidate-1'
@@ -313,7 +330,7 @@ jobs:
   windows-d409:
     needs: domain
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
       EXPECTED_SOURCE_SHA: ${{ github.sha }}
     steps:
@@ -440,6 +457,22 @@ jobs:
             ${{ runner.temp }}/d4-09-timer-history-144/
           include-hidden-files: true
           if-no-files-found: error
+      - name: Three fixed MSVC AddressSanitizer drag runs for D409
+        if: ${{ always() && !cancelled() && steps.nativebuild.outcome == 'success' }}
+        timeout-minutes: 30
+        run: >-
+          node tests/d4-09/windows/windows-asan-drag.mjs
+          "$env:GITHUB_WORKSPACE" d409
+          "$env:RUNNER_TEMP/d4-08-build/MyTodo-D408-Candidate.exe"
+          "$env:RUNNER_TEMP/d4-08-retained-evidence/native-regression.json"
+          "$env:RUNNER_TEMP/d409-asan-d409-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d409-asan-d409-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d409-asan-d409-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: warn
 
   android-d409:
     needs: domain

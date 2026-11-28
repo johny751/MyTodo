@@ -8,6 +8,8 @@ namespace D409 {
  public sealed class TimerHistoryGeometry {
   public long Handle, Style, ExtendedStyle, HorizontalExtent;
   public int ClientWidth, ClientHeight, FirstVisibleLine, LineCount;
+  public int ItemTop, ItemBottom, ItemHeight;
+  public bool ItemFullyVisible;
   public int HorizontalMinimum, HorizontalMaximum, HorizontalPosition;
   public uint HorizontalPage;
   public string ClassName;
@@ -29,6 +31,7 @@ namespace D409 {
   [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr h,out RECT rectangle);
   [DllImport("user32.dll")] private static extern bool GetScrollInfo(IntPtr h,int bar,ref SCROLLINFO info);
   [DllImport("user32.dll",SetLastError=true)] private static extern IntPtr SendMessageTimeoutW(IntPtr h,uint message,IntPtr parameter,IntPtr unused,uint flags,uint timeout,out UIntPtr result);
+  [DllImport("user32.dll",EntryPoint="SendMessageTimeoutW",SetLastError=true)] private static extern IntPtr ReadRectMessage(IntPtr h,uint message,IntPtr parameter,out RECT rectangle,uint flags,uint timeout,out UIntPtr result);
   [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr h);
   [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr h,IntPtr dc);
   [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc,IntPtr value);
@@ -51,8 +54,12 @@ namespace D409 {
   public static TimerHistoryGeometry Describe(long handle) {
    var h=new IntPtr(handle);string name=Class(h);RECT client;
    if(!GetClientRect(h,out client))throw new InvalidOperationException("History probe client unavailable");
-   var row=new TimerHistoryGeometry{Handle=handle,ClassName=name,Style=GetWindowLongPtrW(h,-16).ToInt64(),ExtendedStyle=GetWindowLongPtrW(h,-20).ToInt64(),ClientWidth=client.Right-client.Left,ClientHeight=client.Bottom-client.Top,HorizontalExtent=-1,FirstVisibleLine=-1,LineCount=-1};
-   if(String.Equals(name,"ListBox",StringComparison.OrdinalIgnoreCase))row.HorizontalExtent=Read(h,0x0193,0);
+   var row=new TimerHistoryGeometry{Handle=handle,ClassName=name,Style=GetWindowLongPtrW(h,-16).ToInt64(),ExtendedStyle=GetWindowLongPtrW(h,-20).ToInt64(),ClientWidth=client.Right-client.Left,ClientHeight=client.Bottom-client.Top,HorizontalExtent=-1,FirstVisibleLine=-1,LineCount=-1,ItemTop=-1,ItemBottom=-1,ItemHeight=-1};
+   if(String.Equals(name,"ListBox",StringComparison.OrdinalIgnoreCase)){
+    row.HorizontalExtent=Read(h,0x0193,0);RECT item;UIntPtr result;
+    if(ReadRectMessage(h,0x0198,IntPtr.Zero,out item,2,2000,out result)==IntPtr.Zero||unchecked((long)result.ToUInt64())<0)throw new InvalidOperationException("History list item rect unavailable");
+    row.ItemTop=item.Top;row.ItemBottom=item.Bottom;row.ItemHeight=item.Bottom-item.Top;row.ItemFullyVisible=item.Top>=client.Top&&item.Bottom<=client.Bottom;
+   }
    else if(String.Equals(name,"Edit",StringComparison.OrdinalIgnoreCase)){row.FirstVisibleLine=(int)Read(h,0x00CE,0);row.LineCount=(int)Read(h,0x00BA,0);}
    else throw new InvalidOperationException("History probe accepts only LISTBOX or EDIT");
    var scroll=new SCROLLINFO();scroll.Size=(uint)Marshal.SizeOf(typeof(SCROLLINFO));scroll.Mask=0x17;

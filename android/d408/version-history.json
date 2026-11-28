@@ -1,6 +1,41 @@
 [
   {
     "packageName": "local.gxtodo.d408candidate",
+    "versionCode": 428013,
+    "versionName": "0.8.20013",
+    "sourceSHA": "e7af77263376c1722fa667b3f6458b941bb35b15",
+    "buildTimeUTC": "2026-11-28T13:58:02.574Z",
+    "runId": "46152102454",
+    "runAttempt": "1",
+    "runNumber": "13",
+    "workflowName": "D4-09 candidate UI and preserved regression",
+    "versionTrack": "ui-candidate-d409",
+    "versionBase": 428000,
+    "syntheticOnly": true,
+    "stableSigning": false,
+    "productionSync": false,
+    "released": false,
+    "accepted": false,
+    "status": "UI_CANDIDATE_CLOUD_RECORDED",
+    "statusText": "D409已记录第13次构建候选APK构建成功；保留D408七组58/58，新UI四组合32/32。仅模拟器隔离证据，整轮状态另见CI原报告，未发布、未人工验收。",
+    "changes": [
+      "原D408七组共执行58项，失败0项；保留之前所有失败记录。",
+      "新UI四组合共实际执行32项，通过32项、失败0项；没有真机验收结论。",
+      "后续源码变更仍须云端重新构建与回归，不以历史结果替代新SHA验证。"
+    ],
+    "provenance": {
+      "artifactId": "15267036343",
+      "artifactName": "d409-android-46152102454-1",
+      "archiveSha256": "906a37846c7945d0f80824d0f47406d4a983d91f52b2a62fffa588c413485d7c",
+      "apkMember": "d408-native-46152102454-1/mytodo-d4-08-native-candidate.apk",
+      "apkSha256": "b609ebbe1eaa401926978825ae753eda3a318c2ae7729427eb64d576501214df",
+      "identityMember": "d408-native-46152102454-1/d408-build-identity.json",
+      "identitySha256": "f2d73f888dbbf5dc829a0ecb4bef3d8bed101dca446f72f3373ffea4ce772764",
+      "signerSha256": "64d4c6625bc34c5685f08f47bdd7dcafb24553f02359d4ef082bc468d1c8f364"
+    }
+  },
+  {
+    "packageName": "local.gxtodo.d408candidate",
     "versionCode": 428011,
     "versionName": "0.8.20011",
     "sourceSHA": "474e05eb6ad3cbaa2c5dc157b5f4e6419cf72ef5",
