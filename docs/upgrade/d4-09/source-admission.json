@@ -460,7 +460,7 @@
     {
       "path": "tests/d4-09/web/candidate-run.mjs",
       "bytes": 10979,
-      "sha256": "404a4843903a0c3308f5de366f5c819fd86190eacf691de184c25f642411cbff",
+      "sha256": "e39ab5dea79a338940bf4a5325d790a0b34627d5676d8bffe0e2d7226c35e2a4",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

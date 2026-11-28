@@ -29,7 +29,7 @@ if(Boolean(build.d408Composition)!==(variant==='service'))throw Error('Requested
 if(String(build.runId)!==env.GITHUB_RUN_ID||String(build.runAttempt)!==env.GITHUB_RUN_ATTEMPT)throw Error('HTML must be built in this exact Actions run/attempt');
 if(appSHA!==suiteSHA)throw Error('D409 UI gate requires the same candidate source for app and suite');
 const specs=variant==='service'?[...candidateCases,...serviceCases]:candidateCases;
-const planned=variant==='service'?14:12;
+const planned=variant==='service'?15:13;
 assert.equal(specs.length,planned);assert.equal(new Set(specs.map(x=>x.id)).size,planned);
 report.variant=variant;report.caseIds=specs.map(x=>x.id);report.buildReceiptSha256=sha(readFileSync(join(dirname(html),'build-receipt.json')));
 report.runnerInputs=['tests/d4-09/web/candidate-run.mjs','tests/d4-09/web/candidate-driver.mjs','tests/d4-09/web/candidate-cases.mjs'].map(path=>({path,sha256:sha(readFileSync(join(root,path)))}));
