@@ -411,8 +411,8 @@
     },
     {
       "path": "tests/d4-09/android/verify-native.mjs",
-      "bytes": 10862,
-      "sha256": "65a4b6109f8ae1bacd7575dddf01b2890992566f8d4e0f1d2fd1d5cc9deb1ecc",
+      "bytes": 10873,
+      "sha256": "bac95fa2bd765e5dfb7a3f5cdb949839a20c8ecef5477517b5f41696cd221b4f",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -549,9 +549,9 @@
     },
     {
       "path": "tests/d4-09/windows/launcher-observation.mjs",
-      "bytes": 12641,
-      "sha256": "20b10a80e4e0d8af3e84d6711a8b0ff2286859d9088578034cc314dc76a9254a",
-      "reason": "Hosted-only Windows launcher observation retries once for an exact DevToolsActivePort EBUSY while preserving and identity-checking every attempt"
+      "bytes": 14143,
+      "sha256": "26d99790daaa8ba2bf27eaa03d2b7be7ce652fd093ea6648ee1a24990d565442",
+      "reason": "Hosted-only Windows launcher observation retries once for exact owned-process timeout or DevToolsActivePort EBUSY after identity, cleanup, and evidence-retention gates"
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",

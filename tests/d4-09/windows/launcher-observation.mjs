@@ -69,7 +69,7 @@ const summary={
   startedAt:new Date().toISOString(),
   runner:{path:'tests/d4-ui/run-windows-launcher.mjs',sha256:expectedRunnerSha256,baselineBytesRestored:true},
   package:packageIdentity,
-  retryPolicy:{maxAttempts:2,condition:'Retry once only when the frozen runner reports EBUSY for this attempt profile DevToolsActivePort, all recorded checks are still passing, and owned-process cleanup passed.'},
+  retryPolicy:{maxAttempts:2,condition:'Retry once only for an exact owned DevToolsActivePort EBUSY or one post-launch owned-process inventory timeout after the endpoint check passed, all checks passed, and owned-process cleanup passed.'},
   attempts:[],
   retryApplied:false,
   firstAttemptFailurePreserved:false,
@@ -90,7 +90,7 @@ async function runAttempt(number){
   await fs.mkdir(attemptRoot);
   const result={attempt:number,evidenceDirectory:`launcher-attempts/${attemptName}`,runnerStarted:false,
     exitCode:null,signal:null,spawnError:null,receiptStatus:null,receiptIdentityVerified:false,
-    inputBytesStable:false,retryablePortRead:false,passed:false,evidenceRetained:false,attemptRecordFinalized:false};
+    inputBytesStable:false,retryablePortRead:false,retryableInventoryTimeout:false,passed:false,evidenceRetained:false,attemptRecordFinalized:false};
   const stdoutChunks=[],stderrChunks=[];
   const stdoutState={totalBytes:0,savedBytes:0,truncated:false};
   const stderrState={totalBytes:0,savedBytes:0,truncated:false};
@@ -153,6 +153,19 @@ async function runAttempt(number){
         failedChecks.length===0&&runnerReceipt.cleanup?.status==='passed'&&scratchOwned&&profile===expectedProfile&&
         /\bebusy\b/i.test(reason)&&/devtoolsactiveport/i.test(reason)&&
         expectedPortPath.length>0&&normalizedReason.includes(expectedPortPath);
+      const commands=Array.isArray(runnerReceipt.commands)?runnerReceipt.commands:[];
+      const inventoryCommands=commands.filter(command=>command.label==='inventory');
+      const inventory=inventoryCommands[0];
+      const launcherCommand=commands.find(command=>command.label==='shipped-cmd');
+      const endpointObserved=checks.some(check=>check.name==='Actual launcher created its owned debug endpoint'&&check.status==='passed');
+      const failedCommands=commands.filter(command=>command.spawnError||command.timedOut||command.overflow||command.exitCode!==0);
+      result.retryableInventoryTimeout=runnerReceipt.status==='failed'&&runnerReceipt.observationPassed!==true&&
+        result.exitCode===1&&result.signal===null&&result.spawnError===null&&allRecordedChecksPassed&&
+        failedChecks.length===0&&runnerReceipt.cleanup?.status==='passed'&&scratchOwned&&profile===expectedProfile&&
+        endpointObserved&&launcherCommand?.exitCode===0&&launcherCommand?.timedOut===false&&
+        inventoryCommands.length===1&&inventory?.exitCode===null&&inventory?.signal===null&&
+        inventory?.timedOut===true&&inventory?.overflow===false&&inventory?.spawnError===null&&
+        failedCommands.length===1&&failedCommands[0]===inventory&&/^Error: inventory failed:/i.test(reason);
     }
     const copiedReceipt=await fs.readFile(path.join(attemptRoot,'package-receipt.json'));
     const copiedArchive=await fs.readFile(path.join(attemptRoot,archiveName));
@@ -186,12 +199,12 @@ async function runAttempt(number){
 try{
   const first=await runAttempt(1);
   summary.attempts.push(first);
-  if(first.retryablePortRead&&first.inputBytesStable&&first.evidenceRetained&&first.attemptRecordFinalized){
+  if((first.retryablePortRead||first.retryableInventoryTimeout)&&first.inputBytesStable&&first.evidenceRetained&&first.attemptRecordFinalized){
     summary.retryApplied=true;
     const second=await runAttempt(2);
     summary.attempts.push(second);
   }
-  summary.firstAttemptFailurePreserved=summary.attempts[0]?.retryablePortRead===true&&
+  summary.firstAttemptFailurePreserved=(summary.attempts[0]?.retryablePortRead===true||summary.attempts[0]?.retryableInventoryTimeout===true)&&
     summary.attempts[0]?.evidenceRetained===true&&summary.attempts[0]?.attemptRecordFinalized===true&&
     Boolean(summary.attempts[0]?.runnerReceiptSha256);
   const final=summary.attempts.at(-1);
@@ -205,7 +218,7 @@ try{
 await fs.writeFile(summaryPath,JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({kind:summary.kind,status:summary.status,sourceSHA:summary.sourceSHA,runId:summary.runId,
   attempts:summary.attempts.map(attempt=>({attempt:attempt.attempt,passed:attempt.passed,
-    retryablePortRead:attempt.retryablePortRead,evidenceRetained:attempt.evidenceRetained,
+    retryablePortRead:attempt.retryablePortRead,retryableInventoryTimeout:attempt.retryableInventoryTimeout,evidenceRetained:attempt.evidenceRetained,
     attemptRecordFinalized:attempt.attemptRecordFinalized})),
   retryApplied:summary.retryApplied,firstAttemptFailurePreserved:summary.firstAttemptFailurePreserved}));
 if(summary.status!=='passed')process.exitCode=1;

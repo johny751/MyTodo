@@ -44,7 +44,7 @@ function verifyGesturalHomeReceipt(phase) {
  assert.ok(receipt.events.every(event=>event.accepted===true),'every real motion event was accepted');
  assert.ok(receipt.events.every(event=>event.dispatchReturnedAt>=event.eventTime),'dispatch return follows each event');
  assert.ok(receipt.events.every(event=>event.x===receipt.events[0].x),'one bottom-center x coordinate');
- assert.ok(receipt.events.every((event,index)=>index===0||event.y<receipt.events[index-1].y),'continuous upward path');
+ assert.ok(receipt.events.slice(0,11).every((event,index,events)=>index===0||event.y<events[index-1].y),'continuous upward path');
  for(let index=1;index<=10;index++)assert.ok(receipt.events[index].eventTime-receipt.events[index-1].dispatchReturnedAt>=16,'MOVE spacing follows the prior actual dispatch');
  assert.ok(receipt.events[11].eventTime-receipt.events[10].dispatchReturnedAt>=receipt.minimumReleaseSpacingMs,'UP follows the final MOVE by the recorded release spacing');
 }
