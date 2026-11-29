@@ -1,6 +1,6 @@
 # D4-09-14：Windows 堆损坏固定诊断
 
-更新：2026-11-28，Asia/Shanghai。
+更新：2026-11-29，Asia/Shanghai。
 
 ## 已保留的云端现象
 
@@ -23,3 +23,11 @@ D403 原始 UI 回归为 57/58。唯一失败 `android-touch-subtask-order-immed
 `46152102454` 对应的提交 `e7af77263376c1722fa667b3f6458b941bb35b15` 尚不包含这两项未提交的 ASan workflow/script 改动，因此该轮没有 ASan 观测。新 SHA 必须单独运行并逐项读回 ASan 归档。有限次无报告只能作为仪器版本的有限观测，不能关闭历史访问冲突。
 
 本诊断不关闭任何历史访问冲突或堆损坏记录，不改变生产准入、真实数据、同步、签名、升级身份或原测试结论。所有产品构建、测试与运行继续只在授权的 GitHub Actions 执行。
+
+## Full PageHeap 补充诊断
+
+待下一同 SHA Actions 结果核验。独立 Windows 符号诊断在保留原九套及 20 次外部异常观测后，使用同一 D409 候选 EXE、匹配 PDB 和原始九套报告执行固定五次旧拖动。每次只使用 RUNNER_TEMP 下的新建合成数据与渲染目录。
+
+诊断只从 `%ProgramFiles(x86)%\Windows Kits\10|11\Debuggers\x64\gflags.exe` 查找 64 位 GFlags，不采用 PATH 中的同名程序；记录工具可用性、版本、文件 SHA-256、每次 `gflags /p /query` 原始输出，以及 IFEO 中该 EXE 子键是否存在、全部值类型/内容和子键名。每个 GFlags 子进程有界等待，stdout/stderr 读取也有期限，超时、残留进程或不完整输出均保留为失败证据。仅对 `MyTodo-D408-Candidate.exe` 这一个映像名请求 `/p /enable ... /full`。启用后同时保留 GFlags 查询与 IFEO 快照，并检查 Full PageHeap 的页堆标志后才运行拖动。GFlags 不存在或启用状态不能核实时，写出 unavailable/failure 回执，不下载或安装工具，也不把未启用的执行记录成 PageHeap 结果。
+
+五次进程结束后，脚本对该映像键请求 disable，再按前置快照逐值恢复，复核键存在性、值类型/数据、子键名和 GFlags 查询结果。恢复同时比较 IFEO 键存在性、子键名和值类型/内容，并要求恢复后的 GFlags 查询 stdout/stderr SHA-256 与原始查询一致。清理失败会使诊断失败并保留恢复前后证据。此仪器仍只提供特定构建、固定次数和合成场景的观测；真实违规位置、历史故障根因和产品验收结论以新 SHA 的原始转储、运行回执及完整回归为准。

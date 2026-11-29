@@ -21,6 +21,31 @@ for(const file of ['mytodo-d4-08-native-candidate.apk','mytodo-d4-08-native-test
 }
 const base={sourceSHA:identity.sourceSHA,runId:identity.runId,runAttempt:identity.runAttempt,packageName:identity.packageName,versionName:identity.versionName,versionCode:identity.versionCode,syntheticOnly:true,emulatorEvidence:true};
 const evidence='d409-native-ui-evidence',evidenceDir=path.join(out,evidence);
+function verifyGesturalHomeReceipt(phase) {
+ const rawEvidence=path.join(evidenceDir,'files','d409-evidence');
+ const expectedCase='U08-bottom-system-home-and-outside-exclusion';
+ const candidates=fs.readdirSync(rawEvidence)
+  .filter(file=>file.startsWith(phase+'-input-')&&file.endsWith('.json'))
+  .map(file=>({file,receipt:JSON.parse(fs.readFileSync(path.join(rawEvidence,file),'utf8'))}))
+  .filter(({receipt})=>receipt.case===expectedCase&&receipt.label==='system-bottom-home');
+ assert.equal(candidates.length,1,phase+' has exactly one raw system Home input receipt');
+ const {receipt}=candidates[0];
+ for(const [key,value] of Object.entries({sourceSHA:base.sourceSHA,runId:base.runId,runAttempt:base.runAttempt,packageName:base.packageName,phase,case:expectedCase,label:'system-bottom-home'}))assert.equal(receipt[key],value,'Home receipt '+key);
+ assert.equal(receipt.requestedDurationMs,160);
+ assert.equal(receipt.minimumMoveSpacingMs,16);
+ assert.equal(receipt.catchUp,false);
+ assert.equal(receipt.inputAttempts,1);
+ assert.equal(receipt.keyeventFallback,false);
+ assert.equal(receipt.events.length,12,'one DOWN, ten MOVE, one UP');
+ assert.deepEqual(receipt.events.map(event=>event.action),[0,...Array(10).fill(2),1]);
+ const downTime=receipt.events[0].downTime;
+ assert.ok(receipt.events.every(event=>event.downTime===downTime),'one native gesture sequence');
+ assert.ok(receipt.events.every(event=>event.accepted===true),'every real motion event was accepted');
+ assert.ok(receipt.events.every(event=>event.dispatchReturnedAt>=event.eventTime),'dispatch return follows each event');
+ assert.ok(receipt.events.every(event=>event.x===receipt.events[0].x),'one bottom-center x coordinate');
+ assert.ok(receipt.events.every((event,index)=>index===0||event.y<receipt.events[index-1].y),'continuous upward path');
+ for(let index=1;index<=10;index++)assert.ok(receipt.events[index].eventTime-receipt.events[index-1].dispatchReturnedAt>=16,'MOVE spacing follows the prior actual dispatch');
+}
 function testReceipt(){const receipt=read('d409-ui-test-build.json');for(const key of ['sourceSHA','runId','runAttempt','packageName','versionName','versionCode'])assert.equal(receipt[key],base[key],key);for(const row of receipt.files)assert.equal(sha(path.join(out,row.file)),row.sha256,row.file);assert.equal(receipt.testPackage,contract.testPackage);return receipt;}
 if(action==='build-input'){
  assert.ok(!fs.existsSync(path.join(out,'d409-ui-test-build')),'Fresh UI test build');
@@ -58,6 +83,7 @@ if(action==='build-input'){
    const routeShots=report.screenshots.filter(shot=>shot.file.startsWith(phase+'-route-'));
    assert.deepEqual(routeShots.map(shot=>shot.file).sort(),routes.map(route=>phase+'-route-'+route+'.png').sort(),'all 13 unique actual route screenshots');assert.ok(routeShots.every(shot=>shot.case===routeCase),'each route screenshot belongs to U04');
    const modeText=fs.readFileSync(path.join(evidenceDir,'navigation-mode-'+phase+'.txt'),'utf8').trim();assert.equal(modeText,report.navigationMode==='gestural'?'2':'0');
+   if(report.navigationMode==='gestural')verifyGesturalHomeReceipt(phase);
    const sizeText=fs.readFileSync(path.join(evidenceDir,'wm-size-'+phase+'.txt'),'utf8');assert.ok(sizeText.includes(`${report.width}x900`),'actual requested device size recorded');
   }catch(error){errors.push(phase+': '+error.message);}
  }

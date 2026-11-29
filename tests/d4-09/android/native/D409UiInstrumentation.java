@@ -283,7 +283,7 @@ public final class D409UiInstrumentation extends Instrumentation {
         if (!mode.equals("gestural")) { systemButton("home"); return; }
         Point screen = screenSize(); int sequence = ++inputSequence; JSONArray events = new JSONArray();
         float x = screen.x * .5f, startY = screen.y - 2, endY = screen.y * .22f;
-        final int steps = 18; final long interval = 16; long down = SystemClock.uptimeMillis();
+        final int steps = 10; final long interval = 16; long down = SystemClock.uptimeMillis();
         String name = String.format(Locale.ROOT, "%s-system-home-%04d", phase, sequence);
         write(new File(evidence, name + "-before-window.txt"), shell("dumpsys window"));
         try {

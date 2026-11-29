@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedExeSha256,
     [Parameter(Mandatory)][string]$SourceRoot,
     [Parameter(Mandatory)][string]$OriginalEvidenceDirectory,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [switch]$EnableFullPageHeap
 )
 
 # Supplementary cloud-only diagnostic; original suite outcome remains authoritative.
@@ -19,8 +20,13 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $processTimeoutMs = 180000 # Matches the unchanged d4-04 runner.
 $eventWaitMs = 5000       # Bounded best-effort WER/event grace period, never a delivery guarantee.
 $iterations = 5            # Fixed count; never retry until green.
+$pageHeapGlobalFlag = [uint32]0x02000000
+$pageHeapFullFlag = [uint32]0x00000002
 
 function Require($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
+function Test-GFlagsSuccess($Result) {
+    return $null -ne $Result -and $Result.processExited -and $Result.exitCode -eq 0 -and -not $Result.timedOut -and $Result.stdout.captureComplete -and $Result.stderr.captureComplete -and -not $Result.stdout.truncated -and -not $Result.stderr.truncated
+}
 function Write-Json([string]$Path, $Value) {
     [IO.File]::WriteAllText($Path, (ConvertTo-Json -InputObject $Value -Depth 40) + "`n", $utf8)
 }
@@ -38,7 +44,25 @@ function Assert-NoReparse([string]$Path, [string]$StopAt) {
     }
     throw "Path did not reach its required root: $Path"
 }
-
+function Find-GFlags {
+    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    if ([string]::IsNullOrWhiteSpace($programFilesX86)) { return $null }
+    $kitsRoot = Join-Path $programFilesX86 'Windows Kits'
+    if (-not (Test-Path -LiteralPath $kitsRoot -PathType Container)) { return $null }
+    $kitsRoot = Full-Existing $kitsRoot
+    foreach ($kit in @('10', '11')) {
+        $kitRoot = Join-Path $kitsRoot $kit
+        $candidate = Join-Path $kitRoot 'Debuggers\x64\gflags.exe'
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { continue }
+        try {
+            $resolved = Full-Existing $candidate
+            if (-not (Is-Within $resolved (Full-Existing $kitRoot))) { continue }
+            Assert-NoReparse $resolved (Full-Existing $kitRoot)
+            return $resolved
+        } catch { continue }
+    }
+    return $null
+}
 foreach ($name in @('GITHUB_SHA', 'EXPECTED_SOURCE_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'RUNNER_TEMP')) {
     Require (-not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) "Missing $name"
 }
@@ -87,12 +111,18 @@ $results = [Collections.Generic.List[object]]::new()
 $errors = [Collections.Generic.List[string]]::new()
 $restoreErrors = [Collections.Generic.List[string]]::new()
 $exeName = [IO.Path]::GetFileName($exe)
+$gflagsPath = if ($EnableFullPageHeap) { Find-GFlags } else { $null }
+$pdbPath = [IO.Path]::ChangeExtension($exe, '.pdb')
+$pdbInfo = if (Test-Path -LiteralPath $pdbPath -PathType Leaf) { @{ path = $pdbPath; bytes = (Get-Item -LiteralPath $pdbPath).Length; sha256 = Hash $pdbPath } } else { $null }
+$pageHeapRegistryPath = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\' + $exeName
+$pageHeapOriginalSnapshot = $null; $pageHeapTouched = $false; $pageHeapGateReady = -not [bool]$EnableFullPageHeap; $script:pageHeapProcessQuiescent = $true
 $manifest = [ordered]@{
-    schemaVersion = 1; kind = 'supplementary-legacy-drag-diagnostics'; diagnosticRevision = 1
+    schemaVersion = 1; kind = 'supplementary-legacy-drag-diagnostics'; diagnosticRevision = 2
     sourceSha = $head; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT
     startedAtUtc = [DateTime]::UtcNow.ToString('o'); completedAtUtc = $null
     script = @{ path = $PSCommandPath; sha256 = Hash $PSCommandPath }
-    executable = @{ path = $exe; bytes = (Get-Item -LiteralPath $exe).Length; sha256 = $actualExeSha; originalPdbAvailable = (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($exe, '.pdb'))) }
+    executable = @{ path = $exe; bytes = (Get-Item -LiteralPath $exe).Length; sha256 = $actualExeSha; pdb = $pdbInfo; originalPdbAvailable = $null -ne $pdbInfo }
+    pageHeap = [ordered]@{ requested = [bool]$EnableFullPageHeap; status = if (-not $EnableFullPageHeap) { 'not-requested' } elseif ($null -eq $gflagsPath) { 'unavailable' } else { 'pending' }; imageName = $exeName; registryView = 'Registry64'; registryKey = 'HKLM64\' + $pageHeapRegistryPath; gflags = if ($null -eq $gflagsPath) { $null } else { @{ path = $gflagsPath; sha256 = Hash $gflagsPath; fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).FileVersion; productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).ProductVersion } }; originalConfiguration = $null; beforeQuery = $null; enableCommand = $null; enabledConfiguration = $null; enabledQuery = $null; fullPageHeapVerified = $null; disableCommand = $null; disableCommandSucceeded = $false; restoredConfiguration = $null; restoredQuery = $null; restorationVerified = $null; skippedReason = $null }
     originalReport = @{ path = $originalReportPath; sha256 = $originalReportHash; passed = $originalReport.passed; legacyDrag = $originalDrag }
     originalSourceInputs = @('windows/drag-test.c', 'scripts/d4-04-native-regression.mjs', 'scripts/build-windows.mjs' | ForEach-Object { @{ path = $_; sha256 = Hash (Join-Path $repo $_) } })
     processTimeoutMs = $processTimeoutMs; postExitEventWaitMs = $eventWaitMs; requestedIterations = $iterations
@@ -101,7 +131,8 @@ $manifest = [ordered]@{
     limitations = @(
         'Only synthetic, isolated, newly created directories; no real user database or remote synchronization.',
         'The unchanged legacy suite uses programmatic native actions; this is not physical owner acceptance.',
-        'No debugger, symbol downloader, minidump writer, PageHeap or product instrumentation is installed or activated.',
+        'This script does not install a debugger, symbol downloader or product instrumentation.',
+        $(if (-not $EnableFullPageHeap) { 'Full PageHeap was not requested by this invocation.' } elseif ($null -eq $gflagsPath) { 'GFlags was unavailable; Full PageHeap did not run.' } else { 'Full PageHeap is enabled only for the target executable after its original configuration is recorded.' }),
         'WER LocalDumps and Application events are best effort; a five-second grace period may miss late or disabled reporting.',
         'The original optimized EXE was built without /Zi and /DEBUG. A dump may have addresses/module offsets without source symbols; this script does not claim to resolve a call stack.',
         'A forced timeout termination normally does not produce a crash dump.',
@@ -128,6 +159,148 @@ function Registry-Equal($Left, $Right) {
     if ($Left.existed -ne $Right.existed -or $Left.kind -cne $Right.kind) { return $false }
     if (-not $Left.existed) { return $true }
     return (ConvertTo-Json -InputObject $Left.value -Compress -Depth 10) -ceq (ConvertTo-Json -InputObject $Right.value -Compress -Depth 10)
+}
+function Read-BoundedProcessText($Task, $Reader, [string]$StreamName) {
+    try {
+        if ($Task.Wait(2000)) { return [pscustomobject]@{ text = $Task.GetAwaiter().GetResult(); captureComplete = $true; captureError = $null } }
+        try { $Reader.Dispose() } catch { }
+        if ($Task.Wait(1000)) {
+            try { $text = $Task.GetAwaiter().GetResult() } catch { $text = '[capture-error] ' + $_.Exception.Message }
+            return [pscustomobject]@{ text = $text; captureComplete = $false; captureError = "$StreamName did not close within the initial read deadline." }
+        }
+        return [pscustomobject]@{ text = '[capture-timeout]'; captureComplete = $false; captureError = "$StreamName remained open after the bounded read deadline." }
+    } catch {
+        return [pscustomobject]@{ text = '[capture-error] ' + $_.Exception.Message; captureComplete = $false; captureError = $_.Exception.Message }
+    }
+}
+function Invoke-GFlags([string]$Label, [string[]]$Arguments) {
+    $startedAt = [DateTime]::UtcNow
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $process = [Diagnostics.Process]::new()
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = $gflagsPath
+    $info.WorkingDirectory = $runnerTemp
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $info.StandardErrorEncoding = [Text.Encoding]::UTF8
+    foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
+    $process.StartInfo = $info
+    $exitCode = $null; $timedOut = $false; $processExited = $false; $terminationRequested = $false; $killError = $null
+    $stdoutCapture = $null; $stderrCapture = $null
+    try {
+        Require ($process.Start()) 'GFlags process failed to start after discovery.'
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+        $stderrTask = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(15000)) {
+            $timedOut = $true; $terminationRequested = $true
+            try { $process.Kill($true) } catch { $killError = $_.Exception.Message; try { $process.Kill() } catch { $killError += ' | ' + $_.Exception.Message } }
+            $processExited = $process.WaitForExit(5000)
+        } else { $processExited = $true }
+        if ($processExited) { $exitCode = $process.ExitCode } else { $script:pageHeapProcessQuiescent = $false }
+        $stdoutCapture = Read-BoundedProcessText $stdoutTask $process.StandardOutput 'stdout'
+        $stderrCapture = Read-BoundedProcessText $stderrTask $process.StandardError 'stderr'
+    } finally { $process.Dispose() }
+    $stdout = [string]$stdoutCapture.text; $stderr = [string]$stderrCapture.text
+    $stdoutTruncated = $stdout.Length -gt 65536; $stderrTruncated = $stderr.Length -gt 65536
+    if ($stdoutTruncated) { $stdout = $stdout.Substring(0, 65536) }
+    if ($stderrTruncated) { $stderr = $stderr.Substring(0, 65536) }
+    $stdoutPath = Join-Path $output ('gflags-' + $Label + '-stdout.txt')
+    $stderrPath = Join-Path $output ('gflags-' + $Label + '-stderr.txt')
+    [IO.File]::WriteAllText($stdoutPath, $stdout, $utf8)
+    [IO.File]::WriteAllText($stderrPath, $stderr, $utf8)
+    $watch.Stop()
+    return [pscustomobject]@{
+        executable = $gflagsPath; executableSha256 = Hash $gflagsPath; arguments = @($Arguments)
+        startedAtUtc = $startedAt.ToString('o'); durationMs = $watch.ElapsedMilliseconds
+        exitCode = $exitCode; timedOut = $timedOut; terminationRequested = $terminationRequested; processExited = $processExited; killError = $killError
+        stdout = @{ file = [IO.Path]::GetFileName($stdoutPath); bytes = (Get-Item -LiteralPath $stdoutPath).Length; sha256 = Hash $stdoutPath; truncated = $stdoutTruncated; captureComplete = $stdoutCapture.captureComplete; captureError = $stdoutCapture.captureError }
+        stderr = @{ file = [IO.Path]::GetFileName($stderrPath); bytes = (Get-Item -LiteralPath $stderrPath).Length; sha256 = Hash $stderrPath; truncated = $stderrTruncated; captureComplete = $stderrCapture.captureComplete; captureError = $stderrCapture.captureError }
+    }
+}
+function Get-PageHeapSnapshot($RegistryBase, [string]$Path) {
+    $key = $RegistryBase.OpenSubKey($Path, $false)
+    if ($null -eq $key) { return [pscustomobject]@{ keyExisted = $false; subKeyNames = @(); values = @() } }
+    try {
+        $subKeyNames = [string[]]$key.GetSubKeyNames()
+        [Array]::Sort($subKeyNames, [StringComparer]::OrdinalIgnoreCase)
+        $names = [string[]]$key.GetValueNames()
+        [Array]::Sort($names, [StringComparer]::OrdinalIgnoreCase)
+        $values = [Collections.Generic.List[object]]::new()
+        foreach ($name in $names) {
+            $kind = $key.GetValueKind($name).ToString()
+            $value = $key.GetValue($name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            $values.Add([pscustomobject]@{ name = $name; kind = $kind; value = $value })
+        }
+        return [pscustomobject]@{ keyExisted = $true; subKeyNames = $subKeyNames; values = $values.ToArray() }
+    } finally { $key.Dispose() }
+}
+function Write-PageHeapSnapshot([string]$Label, $Snapshot) {
+    $clixmlPath = Join-Path $output ('pageheap-' + $Label + '.clixml')
+    $jsonPath = Join-Path $output ('pageheap-' + $Label + '.json')
+    $Snapshot | Export-Clixml -LiteralPath $clixmlPath -Depth 12 -Encoding utf8
+    $valueRows = [Collections.Generic.List[object]]::new()
+    foreach ($row in $Snapshot.values) {
+        $value = switch ($row.kind) {
+            'Binary' { @{ encoding = 'base64'; value = [Convert]::ToBase64String([byte[]]$row.value) }; break }
+            'MultiString' { @{ encoding = 'string-array'; value = @($row.value) }; break }
+            default { @{ encoding = $row.kind; value = $row.value }; break }
+        }
+        $valueRows.Add(@{ name = $row.name; kind = $row.kind; data = $value })
+    }
+    Write-Json $jsonPath @{ keyExisted = $Snapshot.keyExisted; subKeyNames = @($Snapshot.subKeyNames); values = $valueRows.ToArray() }
+    return @{ clixmlFile = [IO.Path]::GetFileName($clixmlPath); clixmlSha256 = Hash $clixmlPath; jsonFile = [IO.Path]::GetFileName($jsonPath); jsonSha256 = Hash $jsonPath }
+}
+function Registry-ValueSame($Left, $Right) {
+    if ($Left.name -ine $Right.name -or $Left.kind -cne $Right.kind) { return $false }
+    if ($Left.kind -ceq 'Binary') { return [Convert]::ToBase64String([byte[]]$Left.value) -ceq [Convert]::ToBase64String([byte[]]$Right.value) }
+    return (ConvertTo-Json -InputObject $Left.value -Compress -Depth 12) -ceq (ConvertTo-Json -InputObject $Right.value -Compress -Depth 12)
+}
+function PageHeap-SnapshotsEqual($Left, $Right) {
+    if ($Left.keyExisted -ne $Right.keyExisted) { return $false }
+    if (-not $Left.keyExisted) { return $true }
+    if ($Left.subKeyNames.Count -ne $Right.subKeyNames.Count) { return $false }
+    for ($index = 0; $index -lt $Left.subKeyNames.Count; $index++) { if ($Left.subKeyNames[$index] -ine $Right.subKeyNames[$index]) { return $false } }
+    if ($Left.values.Count -ne $Right.values.Count) { return $false }
+    foreach ($leftValue in $Left.values) {
+        $rightValue = @($Right.values | Where-Object { $_.name -ieq $leftValue.name })
+        if ($rightValue.Count -ne 1 -or -not (Registry-ValueSame $leftValue $rightValue[0])) { return $false }
+    }
+    return $true
+}
+function Restore-PageHeapSnapshot($RegistryBase, [string]$Path, $Snapshot) {
+    $key = $RegistryBase.OpenSubKey($Path, $true)
+    if (-not $Snapshot.keyExisted) {
+        if ($null -eq $key) { return }
+        try {
+            Require ($key.SubKeyCount -eq 0) 'New PageHeap image key gained unexpected subkeys; preserving it.'
+            foreach ($name in @($key.GetValueNames())) { $key.DeleteValue($name, $false) }
+            $key.Flush()
+        } finally { $key.Dispose() }
+        $RegistryBase.DeleteSubKey($Path, $false)
+        return
+    }
+    if ($null -eq $key) { $key = $RegistryBase.CreateSubKey($Path, $true) }
+    Require ($null -ne $key) 'Original PageHeap image key could not be restored.'
+    try {
+        $originalNames = @($Snapshot.values | ForEach-Object { $_.name })
+        foreach ($name in @($key.GetValueNames())) { if ($originalNames -notcontains $name) { $key.DeleteValue($name, $false) } }
+        foreach ($row in $Snapshot.values) { $key.SetValue($row.name, $row.value, [Enum]::Parse([Microsoft.Win32.RegistryValueKind], $row.kind)) }
+        $key.Flush()
+    } finally { $key.Dispose() }
+}
+function Get-PageHeapDword($Snapshot, [string]$Name) {
+    $rows = @($Snapshot.values | Where-Object { $_.name -ieq $Name })
+    if ($rows.Count -ne 1 -or $rows[0].kind -cne 'DWord') { return $null }
+    try { return [uint32]$rows[0].value } catch { return $null }
+}
+function Test-FullPageHeap($Snapshot) {
+    $globalFlags = Get-PageHeapDword $Snapshot 'GlobalFlag'
+    $pageHeapFlags = Get-PageHeapDword $Snapshot 'PageHeapFlags'
+    if ($null -eq $globalFlags -or $null -eq $pageHeapFlags) { return $false }
+    return (($globalFlags -band $pageHeapGlobalFlag) -ne 0) -and (($pageHeapFlags -band $pageHeapFullFlag) -ne 0)
 }
 function Snapshot-Dumps {
     $rows = @()
@@ -269,15 +442,52 @@ try {
     Write-Json (Join-Path $output 'registry-before.json') $backup
     $manifest.registryBackup = @{ file = 'registry-before.clixml'; sha256 = Hash (Join-Path $output 'registry-before.clixml'); key = 'HKLM64\' + $imagePath }
     Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
-    if (-not $localDumpsExisted) { $local = $registryParent.CreateSubKey('LocalDumps', $true); $local.Dispose(); $localDumpsCreated = $true }
-    if (-not $imageExisted) { $imageKey = $registryBase.CreateSubKey($imagePath, $true); $imageCreated = $true }
-    $registryTouched = $true
-    $imageKey.SetValue('DumpFolder', $dumpDirectory, [Microsoft.Win32.RegistryValueKind]::ExpandString)
-    $imageKey.SetValue('DumpCount', 10, [Microsoft.Win32.RegistryValueKind]::DWord)
-    $imageKey.SetValue('DumpType', 2, [Microsoft.Win32.RegistryValueKind]::DWord)
-    $imageKey.Flush()
-    Write-Json (Join-Path $output 'registry-active.json') @($valueNames | ForEach-Object { Read-RegistryValue $imageKey $_ })
-    for ($number = 1; $number -le $iterations; $number++) { Run-Iteration $number }
+    if ($EnableFullPageHeap) {
+        $pageHeapOriginalSnapshot = Get-PageHeapSnapshot $registryBase $pageHeapRegistryPath
+        $manifest.pageHeap.originalConfiguration = Write-PageHeapSnapshot 'before' $pageHeapOriginalSnapshot
+        Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+        if ($null -eq $gflagsPath) {
+            $manifest.pageHeap.status = 'unavailable'
+            $manifest.pageHeap.skippedReason = 'GFlags was not found on the hosted runner; no dependency was downloaded or installed.'
+            $errors.Add($manifest.pageHeap.skippedReason)
+        } else {
+            $beforeQuery = Invoke-GFlags 'query-before' @('/p', '/query', $exeName)
+            $manifest.pageHeap.beforeQuery = $beforeQuery
+            Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+            Require (Test-GFlagsSuccess $beforeQuery) 'GFlags could not report the target executable original PageHeap state with complete output.'
+            $pageHeapTouched = $true
+            $enableCommand = Invoke-GFlags 'enable-full' @('/p', '/enable', $exeName, '/full')
+            $manifest.pageHeap.enableCommand = $enableCommand
+            Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+            Require (Test-GFlagsSuccess $enableCommand) 'GFlags failed to enable Full PageHeap with a completed process and complete output.'
+            $enabledSnapshot = Get-PageHeapSnapshot $registryBase $pageHeapRegistryPath
+            $manifest.pageHeap.enabledConfiguration = Write-PageHeapSnapshot 'enabled' $enabledSnapshot
+            $enabledQuery = Invoke-GFlags 'query-enabled' @('/p', '/query', $exeName)
+            $manifest.pageHeap.enabledQuery = $enabledQuery
+            $manifest.pageHeap.fullPageHeapVerified = Test-FullPageHeap $enabledSnapshot
+            if (-not (Test-GFlagsSuccess $enabledQuery) -or -not $manifest.pageHeap.fullPageHeapVerified) {
+                $manifest.pageHeap.status = 'enable-verification-failed'
+                Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+                throw 'Full PageHeap could not be verified from both GFlags query and the target IFEO configuration.'
+            }
+            $manifest.pageHeap.status = 'enabled-full'
+            $pageHeapGateReady = $true
+            Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+        }
+    }
+    if ($pageHeapGateReady) {
+        if (-not $localDumpsExisted) { $local = $registryParent.CreateSubKey('LocalDumps', $true); $local.Dispose(); $localDumpsCreated = $true }
+        if (-not $imageExisted) { $imageKey = $registryBase.CreateSubKey($imagePath, $true); $imageCreated = $true }
+        $registryTouched = $true
+        $imageKey.SetValue('DumpFolder', $dumpDirectory, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+        $imageKey.SetValue('DumpCount', 10, [Microsoft.Win32.RegistryValueKind]::DWord)
+        $imageKey.SetValue('DumpType', 2, [Microsoft.Win32.RegistryValueKind]::DWord)
+        $imageKey.Flush()
+        Write-Json (Join-Path $output 'registry-active.json') @($valueNames | ForEach-Object { Read-RegistryValue $imageKey $_ })
+        for ($number = 1; $number -le $iterations; $number++) { Run-Iteration $number }
+    } else {
+        $manifest.pageHeap.skippedReason = $manifest.pageHeap.skippedReason ?? 'The requested PageHeap configuration was not verified; no instrumented drag was started.'
+    }
 } catch { $errors.Add($_.ToString()) }
 finally {
     if ($null -ne $backup -and ($registryTouched -or $imageCreated)) {
@@ -315,12 +525,39 @@ finally {
             }
         } catch { $restoreErrors.Add('Remove newly created empty LocalDumps parent: ' + $_.Exception.Message) }
     }
+    if ($pageHeapTouched -and $null -ne $pageHeapOriginalSnapshot -and $null -ne $registryBase) {
+        $registryRestoreOk = $false; $queryRestoreOk = $false
+        try {
+            $manifest.pageHeap.disableCommand = Invoke-GFlags 'disable' @('/p', '/disable', $exeName)
+            $manifest.pageHeap.disableCommandSucceeded = Test-GFlagsSuccess $manifest.pageHeap.disableCommand
+        } catch { $manifest.pageHeap.disableCommandError = $_.Exception.Message }
+        try {
+            Restore-PageHeapSnapshot $registryBase $pageHeapRegistryPath $pageHeapOriginalSnapshot
+            $restoredSnapshot = Get-PageHeapSnapshot $registryBase $pageHeapRegistryPath
+            $manifest.pageHeap.restoredConfiguration = Write-PageHeapSnapshot 'restored' $restoredSnapshot
+            $registryRestoreOk = PageHeap-SnapshotsEqual $pageHeapOriginalSnapshot $restoredSnapshot
+            if (-not $registryRestoreOk) { $restoreErrors.Add('Restored PageHeap IFEO values or key existence do not match the captured original configuration.') }
+        } catch { $restoreErrors.Add('Restore PageHeap IFEO configuration: ' + $_.Exception.Message) }
+        try {
+            $manifest.pageHeap.restoredQuery = Invoke-GFlags 'query-restored' @('/p', '/query', $exeName)
+            $restoredQuery = $manifest.pageHeap.restoredQuery
+            $queryRestoreOk = Test-GFlagsSuccess $restoredQuery
+            $manifest.pageHeap.restoredQueryMatchesBefore = $queryRestoreOk -and $restoredQuery.stdout.sha256 -ceq $manifest.pageHeap.beforeQuery.stdout.sha256 -and $restoredQuery.stderr.sha256 -ceq $manifest.pageHeap.beforeQuery.stderr.sha256
+            $queryRestoreOk = $queryRestoreOk -and $manifest.pageHeap.restoredQueryMatchesBefore
+        } catch { $restoreErrors.Add('Query restored PageHeap configuration: ' + $_.Exception.Message) }
+        $manifest.pageHeap.processQuiescent = $script:pageHeapProcessQuiescent
+        $manifest.pageHeap.restorationVerified = $manifest.pageHeap.disableCommandSucceeded -and $registryRestoreOk -and $queryRestoreOk -and $script:pageHeapProcessQuiescent
+        if (-not $manifest.pageHeap.restorationVerified) { $restoreErrors.Add('PageHeap configuration restoration could not be verified.') }
+        $manifest.pageHeap.status = if ($manifest.pageHeap.restorationVerified) { 'restored' } else { 'restoration-failed' }
+        Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+    }
     if ($null -ne $registryParent) { $registryParent.Dispose() }
     if ($null -ne $registryBase) { $registryBase.Dispose() }
     try { Require ((Hash $exe) -ceq $actualExeSha) 'Original executable bytes changed during diagnostics.'; Require ((Hash $originalReportPath) -ceq $originalReportHash) 'Original regression report changed during diagnostics.' }
     catch { $errors.Add($_.Exception.Message) }
     $manifest.completedAtUtc = [DateTime]::UtcNow.ToString('o')
     $manifest.registryRestored = $null -ne $backup -and $restoreErrors.Count -eq 0
+    $manifest.pageHeapRestorationVerified = $manifest.pageHeap.restorationVerified
     $manifest.completedIterations = $results.Count
     $manifest.allRepetitionsObservedPass = $results.Count -eq $iterations -and @($results | Where-Object { -not $_.observedPassed }).Count -eq 0
     $manifest.originalFailureResolved = $false

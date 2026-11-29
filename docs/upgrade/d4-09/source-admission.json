@@ -28,8 +28,8 @@
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
       "reason": "Cloud-only external exception diagnostics and matching symbols; original regression and product business code preserved",
-      "bytes": 3730,
-      "sha256": "e61bc16b34c88fa4318e9510573d6fb8babf747a166bb33a1400f5117b3a9597"
+      "bytes": 4893,
+      "sha256": "5676ae1a0e787901e5b5ca3b935108de9eb83a8f9d9f4d90246c9a3a8f8b0893"
     },
     {
       "path": "android/d408/prepare.mjs",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 3226,
-      "sha256": "488feac735a07030891e69521d06853c25f9af7288ec643798498528b6362113",
+      "bytes": 4941,
+      "sha256": "df96d44e5edf75e543846817714649fc87c1951721861eade336156e1c79dcc3",
       "reason": "D4-09 verified drag counts, UI clipping finding and ASan evidence boundary"
     },
     {
@@ -357,8 +357,8 @@
     },
     {
       "path": "tests/d4-09/android/README-native.md",
-      "bytes": 8399,
-      "sha256": "3c0fd9c25fc83c972b2966b4b7a488d89f7b0377700778e89f6a24a4ffc1af14",
+      "bytes": 8500,
+      "sha256": "43cbfe2a96e2ec279a85dd3eb41316f9c2a93b834f23ebe862a29da8f2e739bc",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -388,7 +388,7 @@
     {
       "path": "tests/d4-09/android/native/D409UiInstrumentation.java",
       "bytes": 29789,
-      "sha256": "182edd8dd4926edfb114d339c84f294d178798b2a79383cb65924672fbd3adf4",
+      "sha256": "838dca8107f704971dc292d32d27b92fedd6c9bba912c84ff83137977281de9a",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -411,8 +411,8 @@
     },
     {
       "path": "tests/d4-09/android/verify-native.mjs",
-      "bytes": 8562,
-      "sha256": "badd73024f731fec3d927266a532faaa74b8dd60b7e589bf823d12062f647e85",
+      "bytes": 10638,
+      "sha256": "28513ab457001437b92bb4d0ba48ac073ecbca86a379816435873c6e28606b1a",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -507,8 +507,8 @@
     },
     {
       "path": "tests/d4-09/windows/legacy-drag-diagnostics.ps1",
-      "bytes": 26369,
-      "sha256": "dedd0e0e7250bce81e3887f21802558eabe9919d1343f287e950e49576f6993a",
+      "bytes": 43766,
+      "sha256": "937ad0bb923af31fa0d64ad76ceb77440dad57fd3df3cc5a54255b6d126b622a",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
