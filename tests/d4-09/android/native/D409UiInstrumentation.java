@@ -293,10 +293,11 @@ public final class D409UiInstrumentation extends Instrumentation {
                 SystemClock.sleep(interval);
                 inject(down, MotionEvent.ACTION_MOVE, x, startY + (endY - startY) * i / steps, events);
             }
+            SystemClock.sleep(interval);
             inject(down, MotionEvent.ACTION_UP, x, endY, events); waitForIdleSync();
         } finally {
             JSONObject receipt = identity().put("phase", phase).put("case", caseId).put("label", "system-bottom-home")
-                .put("requestedDurationMs", steps * interval).put("minimumMoveSpacingMs", interval).put("catchUp", false)
+                .put("requestedDurationMs", steps * interval + interval).put("minimumMoveSpacingMs", interval).put("minimumReleaseSpacingMs", interval).put("catchUp", false)
                 .put("inputAttempts", 1).put("keyeventFallback", false).put("events", events);
             if (events.length() >= 4) {
                 JSONObject first = events.getJSONObject(events.length() - 4), last = events.getJSONObject(events.length() - 2);

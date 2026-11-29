@@ -10,7 +10,7 @@ using System.Threading;
 namespace D409 {
  public sealed class WindowInfo {
   public long Handle, Parent, Root; public int ProcessId, ControlId;
-  public string ClassName, Text; public bool Visible, Enabled;
+  public string ClassName, Text, TextReadStatus; public bool Visible, Enabled;
   public int Left, Top, Right, Bottom; public uint ActualWindowDpi;
  }
  public sealed class InputRecord {
@@ -98,10 +98,20 @@ namespace D409 {
   public static string ComboText(long hwnd,int index){long size=ReadNumber(hwnd,0x0149,index);if(size<0||size>131070)throw new InvalidOperationException("Invalid combo string length");return ReadText(hwnd,0x0148,index,(int)size+2);}
   public static int[] Selection(long hwnd){int a,b;UIntPtr result;if(ReadSelectionMessage(new IntPtr(hwnd),0x00B0,out a,out b,2,2000,out result)==IntPtr.Zero)throw new InvalidOperationException("EM_GETSEL timeout");return new int[]{a,b};}
   public static RECT Client(long hwnd){RECT r;if(!GetClientRect(new IntPtr(hwnd),out r))throw new InvalidOperationException("Client rect unavailable");var p=new POINT(0,0);if(!ClientToScreen(new IntPtr(hwnd),ref p))throw new InvalidOperationException("Client origin unavailable");r.Left+=p.X;r.Right+=p.X;r.Top+=p.Y;r.Bottom+=p.Y;return r;}
-  public static WindowInfo Describe(long handle){IntPtr hwnd=new IntPtr(handle);uint pid;GetWindowThreadProcessId(hwnd,out pid);var cls=new StringBuilder(256);GetClassNameW(hwnd,cls,cls.Capacity);RECT r;if(!GetWindowRect(hwnd,out r))throw new InvalidOperationException("Window no longer exists: "+handle);
-   return new WindowInfo{Handle=handle,Parent=GetParent(hwnd).ToInt64(),Root=GetAncestor(hwnd,2).ToInt64(),ProcessId=(int)pid,ControlId=GetDlgCtrlID(hwnd),ClassName=cls.ToString(),Text=Text(handle),Visible=IsWindowVisible(hwnd),Enabled=IsWindowEnabled(hwnd),Left=r.Left,Top=r.Top,Right=r.Right,Bottom=r.Bottom,ActualWindowDpi=GetDpiForWindow(hwnd)};
+  private static bool IsDisabledForegroundDialogOwner(IntPtr owner){
+   if(IsWindowEnabled(owner))return false;IntPtr dialog=GetForegroundWindow();if(dialog==IntPtr.Zero||dialog==owner||GetParent(dialog)!=owner||!IsWindowVisible(dialog))return false;
+   var cls=new StringBuilder(256);if(GetClassNameW(dialog,cls,cls.Capacity)<=0||cls.ToString()!="#32770")return false;
+   uint ownerPid,dialogPid;GetWindowThreadProcessId(owner,out ownerPid);GetWindowThreadProcessId(dialog,out dialogPid);return ownerPid!=0&&ownerPid==dialogPid;
   }
-  public static WindowInfo[] Snapshot(int processId){var rows=new List<WindowInfo>();var seen=new HashSet<long>();EnumWindows(delegate(IntPtr hwnd,IntPtr data){uint pid;GetWindowThreadProcessId(hwnd,out pid);if(pid==processId){if(seen.Add(hwnd.ToInt64()))rows.Add(Describe(hwnd.ToInt64()));EnumChildWindows(hwnd,delegate(IntPtr child,IntPtr unused){if(seen.Add(child.ToInt64()))rows.Add(Describe(child.ToInt64()));return true;},IntPtr.Zero);}return true;},IntPtr.Zero);return rows.ToArray();}
+  private static WindowInfo Describe(long handle,bool allowDisabledDialogOwner){
+   IntPtr hwnd=new IntPtr(handle);uint pid;GetWindowThreadProcessId(hwnd,out pid);var cls=new StringBuilder(256);GetClassNameW(hwnd,cls,cls.Capacity);RECT r;if(!GetWindowRect(hwnd,out r))throw new InvalidOperationException("Window no longer exists: "+handle);
+   bool enabled=IsWindowEnabled(hwnd);string text,textReadStatus="read";
+   try{text=Text(handle);}catch(InvalidOperationException){if(!allowDisabledDialogOwner||!IsDisabledForegroundDialogOwner(hwnd))throw;text=null;textReadStatus="skipped-disabled-modal-owner";}
+   return new WindowInfo{Handle=handle,Parent=GetParent(hwnd).ToInt64(),Root=GetAncestor(hwnd,2).ToInt64(),ProcessId=(int)pid,ControlId=GetDlgCtrlID(hwnd),ClassName=cls.ToString(),Text=text,TextReadStatus=textReadStatus,Visible=IsWindowVisible(hwnd),Enabled=enabled,Left=r.Left,Top=r.Top,Right=r.Right,Bottom=r.Bottom,ActualWindowDpi=GetDpiForWindow(hwnd)};
+  }
+  public static WindowInfo Describe(long handle){return Describe(handle,false);}
+  private static WindowInfo DescribeForSnapshot(long handle){return Describe(handle,true);}
+  public static WindowInfo[] Snapshot(int processId){var rows=new List<WindowInfo>();var seen=new HashSet<long>();EnumWindows(delegate(IntPtr hwnd,IntPtr data){uint pid;GetWindowThreadProcessId(hwnd,out pid);if(pid==processId){if(seen.Add(hwnd.ToInt64()))rows.Add(DescribeForSnapshot(hwnd.ToInt64()));EnumChildWindows(hwnd,delegate(IntPtr child,IntPtr unused){if(seen.Add(child.ToInt64()))rows.Add(DescribeForSnapshot(child.ToInt64()));return true;},IntPtr.Zero);}return true;},IntPtr.Zero);return rows.ToArray();}
   public static int Awareness(long handle){return GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(new IntPtr(handle)));}
   public static string UsePhysicalCoordinates(){originalAwareness=SetThreadDpiAwarenessContext(new IntPtr(-4));if(originalAwareness==IntPtr.Zero)throw new InvalidOperationException("Cannot enable physical-coordinate driver thread awareness");return "Driver thread per-monitor-v2 coordinates; product OS DPI observed separately";}
   public static void RestoreCoordinateContext(){if(originalAwareness!=IntPtr.Zero){SetThreadDpiAwarenessContext(originalAwareness);originalAwareness=IntPtr.Zero;}}

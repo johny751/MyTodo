@@ -387,8 +387,8 @@
     },
     {
       "path": "tests/d4-09/android/native/D409UiInstrumentation.java",
-      "bytes": 29789,
-      "sha256": "838dca8107f704971dc292d32d27b92fedd6c9bba912c84ff83137977281de9a",
+      "bytes": 29882,
+      "sha256": "491954df3075662fb060323c736ab4a36ae53773210808aefd3fabc7cdf312cd",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -411,8 +411,8 @@
     },
     {
       "path": "tests/d4-09/android/verify-native.mjs",
-      "bytes": 10638,
-      "sha256": "28513ab457001437b92bb4d0ba48ac073ecbca86a379816435873c6e28606b1a",
+      "bytes": 10862,
+      "sha256": "65a4b6109f8ae1bacd7575dddf01b2890992566f8d4e0f1d2fd1d5cc9deb1ecc",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -477,8 +477,8 @@
     },
     {
       "path": "tests/d4-09/windows/NativeUiDriver.cs",
-      "bytes": 21586,
-      "sha256": "138dfda2e473c690cb4eb9f0fb556425009cdc90e7cdc06bd4293ea1be2d1694",
+      "bytes": 22639,
+      "sha256": "1ec20449fcc519f4265108c5f4e559778122d913abbc151ff777db146babad9d",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
