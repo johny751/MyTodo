@@ -351,8 +351,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 10253,
-      "sha256": "8c811d433ae146923e90583b743f49412d316c21d561578385d962b44c128686",
+      "bytes": 11217,
+      "sha256": "47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -567,8 +567,8 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 8614,
-      "sha256": "760ea37074aaa53afb4682b8ab5cbe6d6bc1f8d05bc3d80e844d26823c27e7ea",
+      "bytes": 11027,
+      "sha256": "dd3e7e70b42dc691b098980e0fbe83cabb56a54e7eecc4d4902bb9f3808fc6f5",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -579,8 +579,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 8560,
-      "sha256": "f81674e9d161c6d7a8927fd8dcfad05047573de8aaf9c7b4cf8e4d1764a8a261",
+      "bytes": 8664,
+      "sha256": "38b72b5826e03e944ca757cdf247009ef94a57e67bece2e188a56f3316ccd368",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

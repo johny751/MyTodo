@@ -35,6 +35,11 @@ const originalGui = fs.readFileSync(guiSourcePath);
 const headGui = execFileSync('git', ['show', 'HEAD:windows/gui.c']);
 assert.equal(hash(originalGui), hash(headGui), 'The GUI adapter input must match the exact Actions source');
 
+const detailSourcePath = path.join(root, 'windows/detail.c');
+const originalDetail = fs.readFileSync(detailSourcePath);
+const headDetail = execFileSync('git', ['show', 'HEAD:windows/detail.c']);
+assert.equal(hash(originalDetail), hash(headDetail), 'The detail adapter input must match the exact Actions source');
+
 let adapted = original.toString('utf8');
 const newline = original.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
 function replaceOnce(needle, replacement, label) {
@@ -95,14 +100,35 @@ replaceGuiOnce(
 );
 replaceGuiOnce(
   'if(app.depth){char*k=app.editorStack[--app.depth];ui_open(k,0,0,0);free(k);}return;}if(*app.group)',
-  'if(app.depth){char*k=app.editorStack[--app.depth];ui_open(k,0,0,0);free(k);d409_heap_probe("back-after-parent-open");}return;}if(*app.group)',
+  'if(app.depth){char*k=app.editorStack[--app.depth];ui_open(k,0,0,0);d409_heap_probe("back-after-parent-open");free(k);d409_heap_probe("back-after-stack-key-free");}return;}if(*app.group)',
   'parent re-open boundary'
 );
 const adaptedGuiBytes = Buffer.from(adaptedGui, 'utf8');
 const adaptedGuiPath = path.join(output, 'gui.c');
+
+let adaptedDetail = originalDetail.toString('utf8');
+const detailNewline = originalDetail.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
+function replaceDetailOnce(needle, replacement, label) {
+  assert.equal(adaptedDetail.split(needle).length - 1, 1, `Unique diagnostic detail adapter anchor: ${label}`);
+  adaptedDetail = adaptedDetail.replace(needle, replacement);
+}
+
+replaceDetailOnce(
+  `#include "ui.h"${detailNewline}`,
+  `#include "ui.h"${detailNewline}#include <malloc.h>${detailNewline}static void d409_heap_probe_detail(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${detailNewline}`,
+  'detail heap checkpoint helper'
+);
+replaceDetailOnce(
+  'if(id==550){if(detail_save(0))ui_back();return 0;}',
+  'if(id==550){if(detail_save(0)){ui_back();d409_heap_probe_detail("back-after-command-handler");}return 0;}',
+  'Back button handler return'
+);
+const adaptedDetailBytes = Buffer.from(adaptedDetail, 'utf8');
+const adaptedDetailPath = path.join(output, 'detail.c');
 fs.mkdirSync(output);
 fs.writeFileSync(adapterPath, adaptedBytes, {flag: 'wx'});
 fs.writeFileSync(adaptedGuiPath, adaptedGuiBytes, {flag: 'wx'});
+fs.writeFileSync(adaptedDetailPath, adaptedDetailBytes, {flag: 'wx'});
 const receipt = {
   schemaVersion: 1,
   kind: 'd409-temporary-crt-heap-checkpoints',
@@ -119,6 +145,12 @@ const receipt = {
   adaptedGuiSourcePath: adaptedGuiPath,
   adaptedGuiSourceBytes: adaptedGuiBytes.length,
   adaptedGuiSourceSha256: hash(adaptedGuiBytes),
+  frozenDetailSourcePath: 'windows/detail.c',
+  frozenDetailSourceBytes: originalDetail.length,
+  frozenDetailSourceSha256: hash(originalDetail),
+  adaptedDetailSourcePath: adaptedDetailPath,
+  adaptedDetailSourceBytes: adaptedDetailBytes.length,
+  adaptedDetailSourceSha256: hash(adaptedDetailBytes),
   originalSourceModified: false,
   productLogicModified: false,
   environmentGate: 'D409_HEAP_TRACE=1',
@@ -127,6 +159,7 @@ const receipt = {
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',
     'back-before-detail-close', 'back-after-detail-close', 'back-after-parent-open',
+    'back-after-stack-key-free', 'back-after-command-handler',
     'after-child-back', 'after-child-reopen', 'after-child-close',
     'reset-before-refresh', 'reset-after-refresh', 'reset-after-update', 'after-reset-board'
   ]

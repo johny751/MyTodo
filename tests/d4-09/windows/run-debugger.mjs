@@ -38,6 +38,7 @@ if(diagnosticTestSource){
   assert.equal(diagnosticTestSource.frozenSourceSha256,hash(path.join(root,'windows/drag-test.c')));
   assert.equal(diagnosticTestSource.environmentGate,'D409_HEAP_TRACE=1');
   assert.equal(diagnosticTestSource.guiProbeArming,'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1');
+  assert.equal(diagnosticTestSource.frozenDetailSourceSha256,hash(path.join(root,'windows/detail.c')));
 }
 const report={schemaVersion:1,kind:'external-debugger-original-legacy-drag',sourceSha:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,
   startedAtUtc:new Date().toISOString(),completedAtUtc:null,requestedIterations:20,executedIterations:0,
