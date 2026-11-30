@@ -78,10 +78,10 @@ jobs:
         id: heap_probe_original
         if: ${{ !cancelled() && steps.heap_probe_product.outcome == 'success' }}
         continue-on-error: true
-        run: node scripts/d4-04-native-regression.mjs "$env:RUNNER_TEMP/d409-heap-probe/MyTodo-D408-Candidate.exe" "$env:RUNNER_TEMP/d409-heap-probe-original"
+        run: node scripts/d4-04-native-regression.mjs "$env:RUNNER_TEMP/d409-heap-probe/MyTodo-D408-Candidate.exe" "$env:RUNNER_TEMP/d4-d409-heap-probe-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Twenty fixed heap-checkpoint drag executions
         id: heap_probe_diagnostic
-        if: ${{ !cancelled() && steps.heap_probe_product.outcome == 'success' && steps.heap_probe_original.outcome != 'skipped' && steps.observer.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.heap_probe_product.outcome == 'success' && steps.heap_probe_original.outcome == 'success' && steps.observer.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 40
         env:
@@ -90,7 +90,7 @@ jobs:
           node tests/d4-09/windows/run-debugger.mjs
           "$env:RUNNER_TEMP/d409-heap-probe/MyTodo-D408-Candidate.exe"
           "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
-          "$env:RUNNER_TEMP/d409-heap-probe-original/native-regression.json"
+          "$env:RUNNER_TEMP/d4-d409-heap-probe-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT/native-regression.json"
           "$env:RUNNER_TEMP/d409-heap-probe-debugger-evidence-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Five fixed Full PageHeap drags with exact configuration restoration
         id: pageheap
@@ -121,7 +121,7 @@ jobs:
             ${{ runner.temp }}/d4-09-debug-original/
             ${{ runner.temp }}/d409-debugger-evidence-*/
             ${{ runner.temp }}/d409-heap-probe/
-            ${{ runner.temp }}/d409-heap-probe-original/
+            ${{ runner.temp }}/d4-d409-heap-probe-original-*/
             ${{ runner.temp }}/d409-heap-probe-debugger-evidence-*/
             ${{ runner.temp }}/d4-legacy-drag-diag-pageheap-*/
             ${{ runner.temp }}/d409-scope.json
