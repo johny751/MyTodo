@@ -130,6 +130,10 @@ SHA `a476c729d6d6523b25cdb6a265552846e74b94f3` 的官方 Windows 诊断 artifact
 
 已在测试源适配器中改为分别设置 `_CrtSetReportMode(..., _CRTDBG_MODE_FILE)` 与 `_CrtSetReportFile(..., _CRTDBG_FILE_STDERR)`。此修正待静态准入刷新、发布和新 SHA GitHub Actions 编译/运行。此前标准与 HeapValidate 诊断结果继续保持独立，不能用该次工具构建失败推断产品缺陷。
 
+### Hosted 浏览器 DevTools 文件瞬时占用
+
+同 SHA Candidate 的 Windows 原浏览器步骤在 0 个用例执行后，读取 Chrome 新建的 `DevToolsActivePort` 时遇到 `EBUSY`。该旧测试文件属于冻结源，因此通过 D4-09 工作流适配器处理：仅当 Windows 报告的 source/run/attempt 匹配当前 Actions、状态为 failed、执行数/通过数/失败数全为 0，且首错精确以 `Cannot inspect Chrome DevToolsActivePort: EBUSY:` 开头时，保留首次报告、启动日志、配置目录和截图，再用全新输出目录调用原封不动的浏览器测试一次。成功包使用重跑报告目录，失败原件同时进入 artifact。其他错误和任何已执行用例的失败均不重试。新 SHA hosted browser 回归待验证。
+
 ## 2026-12-01 — Debug CRT 逐断言变体待托管验证
 
 在现有逐断言鼠标消息变体上新增 hosted-only Debug CRT 构建，隔离使用 /MTd、_CRTDBG_MAP_ALLOC 和 /FIcrtdbg.h，在 Back fixture 激活后对每条断言执行 _CrtCheckMemory。标准候选及既有 /MT 检查点构建不改变。构建回执绑定适配测试源、GUI 和详情源哈希，诊断输出保留逐次检查状态与匹配 PDB。

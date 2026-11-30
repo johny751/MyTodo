@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 32918,
-      "sha256": "b73aa93917abdfce4e6fad0e47e62cab6260e897f68bcaea45442b47c15b1781",
+      "bytes": 33315,
+      "sha256": "d308a006762e48aed52bbc9fab073b22f89397392d8c9a294a9717d6285ed715",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 22182,
-      "sha256": "860ba947a1f9caf05cb1fe8a9ca3343913444f35db326069a2262058c838d298",
+      "bytes": 22966,
+      "sha256": "72a11d9d1414f75c0fdb5f61aab2e2f3b195611feb95b9792c555c97bc46f9a2",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -497,6 +497,12 @@
       "path": "tests/d4-09/web/prototype-cases.mjs",
       "bytes": 34763,
       "sha256": "b7cf1f633a5eb9f055ed595905b35444b3149645de564436ea8392ffe1f3b452",
+      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
+      "path": "tests/d4-09/web/run-browser-with-startup-lock-retry.mjs",
+      "bytes": 3737,
+      "sha256": "cb408d60a6d958cab296d4eca9151304b87337c0855f11a8060d5db28110a48b",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

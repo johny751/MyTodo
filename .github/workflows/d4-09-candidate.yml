@@ -76,7 +76,8 @@ jobs:
         id: webbuild
         run: node tests/d4-ui/build-demo.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
       - name: Real DOM interactions and responsive screenshots
-        run: node tests/d4-ui/run-browser.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
+        id: browser
+        run: node tests/d4-09/web/run-browser-with-startup-lock-retry.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
       - name: D4-08 independent browser behavior regression
         if: ${{ always() && steps.webbuild.outcome == 'success' }}
         env:
@@ -94,12 +95,16 @@ jobs:
           D409_APP_SOURCE_SHA: ${{ github.sha }}
         run: node tests/d4-09/web/candidate-run.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID/mytodo-d4-01-demo.html" "$RUNNER_TEMP/d409-web-demo"
       - name: Package verified experience
-        run: node tests/d4-ui/package-demo.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
+        if: steps.browser.outcome == 'success'
+        env:
+          D4_UI_PACKAGE_DIR: ${{ steps.browser.outputs.packageDir }}
+        run: node tests/d4-ui/package-demo.mjs "$D4_UI_PACKAGE_DIR"
       - name: Observe actual packaged Windows launcher in a headed session
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.browser.outcome == 'success'
         env:
           D4_PREVIEW_CI_INSPECT: '1'
-        run: node tests/d4-09/windows/launcher-observation.mjs "$RUNNER_TEMP/d4-ui-$GITHUB_RUN_ID"
+          D4_UI_PACKAGE_DIR: ${{ steps.browser.outputs.packageDir }}
+        run: node tests/d4-09/windows/launcher-observation.mjs "$D4_UI_PACKAGE_DIR"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,6 +119,8 @@ jobs:
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/*.zip
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/screenshots
             ${{ runner.temp }}/d4-ui-${{ github.run_id }}/launcher-attempts/
+            ${{ runner.temp }}/d4-ui-${{ github.run_id }}/browser-attempt-01/
+            ${{ runner.temp }}/d4-ui-${{ github.run_id }}-retry/
             ${{ runner.temp }}/d408-web-results/*.json
             ${{ runner.temp }}/d408-web-results/*.jsonl
             ${{ runner.temp }}/d408-web-results/*.txt
