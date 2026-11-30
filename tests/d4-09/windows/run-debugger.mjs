@@ -29,11 +29,20 @@ const buildPath=existing(exe+'.build.json'),build=JSON.parse(fs.readFileSync(bui
 assert.equal(build.sourceSha,e.GITHUB_SHA);assert.equal(String(build.runId),e.GITHUB_RUN_ID);assert.equal(String(build.runAttempt),e.GITHUB_RUN_ATTEMPT);
 assert.equal(build.executable.sha256,hash(exe));assert.equal(build.debugSymbols?.sha256,hash(pdb));
 assert.equal(build.debugSymbols?.externalDebuggerOnly,true);
+const diagnosticTestSource=build.diagnosticTestSource||null;
+assert.equal(Boolean(diagnosticTestSource),e.D409_HEAP_TRACE==='1');
+if(diagnosticTestSource){
+  assert.equal(diagnosticTestSource.kind,'d409-temporary-crt-heap-checkpoints');
+  assert.equal(diagnosticTestSource.sourceSha,e.GITHUB_SHA);
+  assert.equal(diagnosticTestSource.originalSourceModified,false);
+  assert.equal(diagnosticTestSource.frozenSourceSha256,hash(path.join(root,'windows/drag-test.c')));
+  assert.equal(diagnosticTestSource.environmentGate,'D409_HEAP_TRACE=1');
+}
 const report={schemaVersion:1,kind:'external-debugger-original-legacy-drag',sourceSha:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,
   startedAtUtc:new Date().toISOString(),completedAtUtc:null,requestedIterations:20,executedIterations:0,
   executable:{path:exe,bytes:fs.statSync(exe).size,sha256:hash(exe)},pdb:{path:pdb,bytes:fs.statSync(pdb).size,sha256:hash(pdb)},
   debugger:{path:debuggerExe,sha256:hash(debuggerExe)},productBuild:{path:buildPath,sha256:hash(buildPath)},originalReport:{path:originalPath,sha256:hash(originalPath),passed:original.passed},
-  frozenDragSourceSha256:hash(path.join(root,'windows/drag-test.c')),productInstrumentation:false,productionAdmission:false,
+  frozenDragSourceSha256:hash(path.join(root,'windows/drag-test.c')),productInstrumentation:false,diagnosticTestInstrumentation:Boolean(diagnosticTestSource),...(diagnosticTestSource?{diagnosticTestSource}:{}),productionAdmission:false,
   originalFailureResolved:false,notPhysicalOwnerAcceptance:true,runResults:[],fatalError:null,passed:false,
   limitations:['A debugger can change timing; zero reproductions do not prove a fix.','PDB symbols resolve only the exact product build; OS symbols are not downloaded.','Every original suite result remains authoritative and is separately uploaded.','Exception captures are bounded to eight per process; any overflow fails diagnostic integrity.']};
 const reportFile=path.join(output,'debugger-report.json');
@@ -51,6 +60,8 @@ try {
     const stdoutFile=path.join(dir,'stdout.log'),stdout=fs.existsSync(stdoutFile)?fs.readFileSync(stdoutFile,'utf8'):'';
     const failLines=stdout.split(/\r?\n/).filter(line=>/^FAIL\b/.test(line));
     const passes=stdout.split(/\r?\n/).filter(line=>/^PASS\b/.test(line));
+    const heapProbeStages=stdout.split(/\r?\n/).map(line=>line.match(/^\[DEBUG-D409-HEAP\] ([^ ]+) (valid|corrupt)$/)).filter(Boolean).map(match=>({stage:match[1],status:match[2]}));
+    const heapCorruptionStage=heapProbeStages.find(row=>row.status==='corrupt')?.stage||null;
     const checksComplete=/DRAG REGRESSION 101 checks, 0 failures\s*$/.test(stdout.trim())&&passes.length===101&&failLines.length===0;
     const productSymbols=events.filter(row=>row.type==='product-symbols');
     const symbolsMatched=productSymbols.length===1&&productSymbols[0].matchedPdbLoaded===true&&productSymbols[0].pdbUnmatched===false;
@@ -58,9 +69,9 @@ try {
     const observedPass=integrity&&execution.status===0&&exit.childExitCode===0&&checksComplete;
     const files=[];function inventory(directory){for(const entry of fs.readdirSync(directory,{withFileTypes:true})){const file=path.join(directory,entry.name);assert.equal(fs.lstatSync(file).isSymbolicLink(),false);if(entry.isDirectory())inventory(file);else files.push({path:path.relative(dir,file).replaceAll('\\','/'),bytes:fs.statSync(file).size,sha256:hash(file)});}}inventory(dir);
     report.runResults.push({iteration,durationMs:Date.now()-start,wrapperExitCode:execution.status,wrapperSignal:execution.signal,error:execution.error?String(execution.error):null,
-      childExit:exit,parseError,checksComplete,passLines:passes.length,failLines,productSymbols,symbolsMatched,integrity,observedPass,
+      childExit:exit,parseError,checksComplete,passLines:passes.length,failLines,...(diagnosticTestSource?{heapProbeStages,heapCorruptionStage}:{}),productSymbols,symbolsMatched,integrity,observedPass,
       exceptions:events.filter(row=>row.type==='exception'),captures:events.filter(row=>row.type==='dump'),files});
-    report.executedIterations=iteration;save();console.log(`${observedPass?'PASS':'FAIL'} debugger iteration ${iteration}: child ${exit?.childExitHex??'unknown'}, ${passes.length} PASS lines`);
+    report.executedIterations=iteration;save();console.log(`${observedPass?'PASS':'FAIL'} debugger iteration ${iteration}: child ${exit?.childExitHex??'unknown'}, ${passes.length} PASS lines${heapCorruptionStage?`, CRT heap corrupt at ${heapCorruptionStage}`:''}`);
     // Never continue after an unknown/live process or broken debugger ownership boundary.
     if(!exit||exit.processStillRunning||exit.diagnosticFatal||execution.error)throw Error('Debugger ownership/integrity failed; remaining fixed iterations were not executed.');
   }

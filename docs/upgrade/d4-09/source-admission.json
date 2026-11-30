@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 4893,
-      "sha256": "5676ae1a0e787901e5b5ca3b935108de9eb83a8f9d9f4d90246c9a3a8f8b0893",
+      "bytes": 7422,
+      "sha256": "85b0eb16cb198566bf84594e88c63d255106979ad18a0ecccd17ea1ac0042be4",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -351,8 +351,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 7439,
-      "sha256": "4620fcb99b6ebd2fd5cf3735ff6081edfdec2113448c77a2c4c034b4b66f48d9",
+      "bytes": 9276,
+      "sha256": "d94dd6b1549bd2545e591a559527d81a40bb219e2812a7f1cd45b0578c531c01",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -566,6 +566,12 @@
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
+      "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
+      "bytes": 5688,
+      "sha256": "74b5d1230cbb8d5b70570f153c99f8c3302210f7e95925b17c4ee2d7f48e602b",
+      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
       "path": "tests/d4-09/windows/prototype-cases.mjs",
       "bytes": 30917,
       "sha256": "e8ddf13b6ef2399ebf9e6ea0973ffb5718c4e30ab09b3e24e08bcd16bea82dc2",
@@ -573,8 +579,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 7374,
-      "sha256": "96abc5cc5df4e1403c54083991c139456c0c7948e4b6ad0618cac39d510938d7",
+      "bytes": 8444,
+      "sha256": "8c440d964f621dde9587d4f989b7dc306cea155eb3182557355c94b66b7dc8be",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
