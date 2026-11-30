@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 16081,
-      "sha256": "8131a4496637f83187ed19864c5ee4c7281530fdfb15b9eb3b9cb8f1f651d606",
+      "bytes": 16615,
+      "sha256": "358330f76819ad97a475401aea87bca430fe0f022d933cf5fc70d50aab3d521c",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -399,8 +399,8 @@
     },
     {
       "path": "tests/d4-09/android/native/D409UiInstrumentation.java",
-      "bytes": 30060,
-      "sha256": "81d2b6607a2497d7a517b8affac57bbe5a04808ca8e60157f5358e2429e956e3",
+      "bytes": 30059,
+      "sha256": "629cb798937c9ca3dd62694c5b36663eb2eefeadb73487d8cd093e741a6af8da",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

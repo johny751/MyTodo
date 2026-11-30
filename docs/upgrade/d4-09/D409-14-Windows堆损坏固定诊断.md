@@ -100,3 +100,6 @@ Candidate 46493839387/a1 的 D404、D409 原始九套均通过。D404补充拖�
 新增的直调控制由 hosted Windows Actions 从冻结 drag-test 副本生成，不改 GUI、详情实现或原始测试文件。它在同一 STA 测试线程直接调用 detail_save(0) 与 ui_back()，绕过 Back 按钮消息分派，使用匹配 PDB 固定运行20次并记录异常。该差分用于检查同步按钮命令派发是否参与访问冲突，目前尚未运行，不构成根因结论。
 
 同 SHA D409 Android UI 31/32。唯一失败在412宽度 gestural 的 U08，Home 手势后8秒未观察到 Activity 失去窗口焦点；其余三配置各8/8。错误来自 actual system Home removes app focus 断言，截图及27份原报告的独立读取没有归档错误。Android原始保留回归 job 通过。
+
+
+Android Home 手势诊断补记：SHA 2c6cebb 的失败轮有12个被系统接受的触摸事件，但 dumpsys window 在手势前后均显示 Activity 持有窗口焦点。该轮尾段上滑速度为2,745 px/s。相同 360px 手势导航配置的通过轮尾段速度为4,000 px/s。下一次只把 hosted D409 UiAutomation MOVE/UP 注入间隔由16ms改为8ms，其余坐标、10步轨迹、一次注入和无按键回退保持一致，以检验 Home 识别的速度门槛。产品代码未作改动，结果待新 SHA Actions。
