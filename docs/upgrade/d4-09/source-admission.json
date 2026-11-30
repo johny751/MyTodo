@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 32916,
-      "sha256": "45ed5f8d1fc641bbfc28302fa0757cf907245b9e777d1dc50109ece02b99e16c",
+      "bytes": 32918,
+      "sha256": "b73aa93917abdfce4e6fad0e47e62cab6260e897f68bcaea45442b47c15b1781",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 13173,
-      "sha256": "20edc1e1627838077be8248cc174a5bc51179edd781eb3f9b18f7898599caf96",
+      "bytes": 14950,
+      "sha256": "b7928290a2fe3dac5e4f1f66639bf7f3858b18b6f09badddb701429d6701933a",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {

@@ -18,7 +18,7 @@ D403 原始 UI 回归为 57/58。唯一失败 `android-touch-subtask-order-immed
 
 ## 固定 ASan 诊断
 
-工作树新增 `tests/d4-09/windows/windows-asan-drag.mjs` 和两个候选工作流步骤，使用同一 SHA 构建的 D404、D409 标准 EXE、九套报告与源文件，仅在 GitHub 托管 Windows x64 Actions 内构建隔离的 `/fsanitize=address` 诊断 EXE。每个变体固定运行三次，分别保存 synthetic 数据、完整 stdout/stderr、编译器和 PDB、运行时、崩溃信息、摘要及 SHA-256 清单。
+工作树新增 `tests/d4-09/windows/windows-asan-drag.mjs` 和两个候选工作流步骤，使用同一 SHA 构建的 D404、D409 标准 EXE、九套报告与源文件，仅在 GitHub 托管 Windows x64 Actions 内构建隔离的 `/fsanitize=address` 诊断 EXE。每个变体固定运行 20 次，分别保存 synthetic 数据、完整 stdout/stderr、编译器和 PDB、运行时、崩溃信息、摘要及 SHA-256 清单。
 
 `46152102454` 对应的提交 `e7af77263376c1722fa667b3f6458b941bb35b15` 尚不包含这两项未提交的 ASan workflow/script 改动，因此该轮没有 ASan 观测。新 SHA 必须单独运行并逐项读回 ASan 归档。有限次无报告只能作为仪器版本的有限观测，不能关闭历史访问冲突。
 
@@ -81,3 +81,13 @@ Full PageHeap 因 hosted runner 缺少 GFlags 而 unavailable，未下载或安�
 `fd8b2f6aa5ad26fa6d4e7b54f290fcd51659680a` 的 Candidate `46472141609/a1` 已完成并失败，唯一失败 job 为 Windows 原生回归。D404 原九套件中 8/9 通过，`legacy-drag` 在第 85 项后以 `0xC0000005` 退出；独立补充拖动 4/5 完整通过，1/5 在同一父子返回断言后发生访问冲突。D409 原九套件 9/9、补充拖动 5/5 完整通过。D404 与 D409 ASan 各固定 3 次、各 3/3 完成 101 项且没有 sanitizer 报告。Android、Web、D409 UI、Design 与冻结 C0 job 均成功，C0 `46472141643/a1` 和 Design `46472141941/a1` 官方结论为 success。ASan 观测与 D404 原始失败仍分别记录，历史失败未解决。
 
 下一轮只把 hosted-only ASan 拖动诊断的固定次数从 3 增至 20，覆盖 D404、D409 两种隔离构建。每轮继续使用全新合成数据与渲染目录，保留完整 stdout/stderr、转储及哈希，不重试失败项。此调整用于提高捕获 sanitizer 报告的机会，不改变产品源码、标准构建、原九套件或生产准入状态。托管 runner 未安装 GFlags，Full PageHeap 仍 unavailable；WER 注册表恢复回执保持逐轮核验。
+
+## 2026-12-01 — 5f196bb 高频 ASan 与跨端读回
+
+提交 `5f196bb029583252fb23e2a21fda61148764d5cf` 的 ASan 官方归档已核对 GitHub digest、ZIP CRC 和 1,098 个内部文件散列。D404 与 D409 各固定执行 20 次，均为 20/20 次完成 101 项检查、退出码 0，未出现 ASan 报告。诊断回执明确标记 `originalFailureResolved=false`，原生间歇性故障仍未关闭。
+
+同 SHA Candidate `46482302719/a1` 以 failure 结束。D404 Windows 九套原回归的 `legacy-drag` 在第 85 项“子详情替换父项并保留返回路径”断言后以 `0xC0000005` 退出；独立五次拖动中第 2 次在同一断言后访问冲突，另外四次通过。该补充运行没有匹配 PDB。D409 原九套回归 9/9 通过，补充拖动四次通过、一次在同一父子返回断言后以 `0xC0000005` 退出。D409 UI 在 96/144 DPI 各 24/24，计时历史各 10/10，Android D409 UI 32/32。Android 原回归 57/58，唯一失败为 D403 `android-native-timer-real-buttons-pause-resume`，错误为 `Native start button`。Web、D405、源码准入和 domain 检查通过。
+
+同 SHA Design `46482299616/a1` 的六份平台报告共 96/96，130 个截图散列已核验。冻结 C0 `46482299515/a1` 结论 success，独立读回通过 78 个用例、936 次执行和比较、702 条来源链、15,717 个 payload 文件散列及 176 个 lifecycle 文件散列，0 错误。C0 结果仅证明其冻结矩阵通过，不改变 Candidate 的失败结论。
+
+上述观测显示 ASan 执行干净与标准 EXE 间歇性访问冲突同时存在。当前未定位最初破坏堆的写入位置；不以 sanitizer 通过、单次拖动通过或 D409 子集通过认定问题解决。Full PageHeap 仍因 hosted runner 缺少 GFlags 未执行。
