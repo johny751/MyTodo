@@ -17,7 +17,7 @@ const temp=fs.realpathSync(e.RUNNER_TEMP);
 function existing(p){const full=fs.realpathSync(p);assert.ok(full.toLowerCase().startsWith(temp.toLowerCase()+path.sep));let cur=full;while(cur.toLowerCase()!==temp.toLowerCase()){assert.equal(fs.lstatSync(cur).isSymbolicLink(),false);cur=path.dirname(cur);}return full;}
 const exe=existing(exeArg),debuggerExe=existing(debuggerArg),originalPath=existing(originalArg);
 const output=path.resolve(outputArg);assert.equal(path.dirname(output).toLowerCase(),temp.toLowerCase());
-assert.match(path.basename(output),/^d409-debugger-evidence-(?:heap-probe(?:-mouse)?-)?[0-9]+-[0-9]+$/);
+assert.match(path.basename(output),/^d409-debugger-evidence-(?:(?:heap-probe(?:-mouse)?|heap-assertion)-)?[0-9]+-[0-9]+$/);
 assert.equal(fs.existsSync(output),false);fs.mkdirSync(output);
 const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const original=JSON.parse(fs.readFileSync(originalPath));
@@ -40,6 +40,7 @@ if(diagnosticTestSource){
   assert.equal(diagnosticTestSource.guiProbeArming,'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1');
   assert.equal(diagnosticTestSource.frozenDetailSourceSha256,hash(path.join(root,'windows/detail.c')));
   assert.ok(['BM_CLICK','WM_LBUTTONDOWN+WM_LBUTTONUP'].includes(diagnosticTestSource.backInputRoute));
+  assert.ok(['fixed Back and reset boundaries','every verify after Back fixture arming'].includes(diagnosticTestSource.probeFrequency));
 }
 const report={schemaVersion:1,kind:'external-debugger-original-legacy-drag',sourceSha:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,
   startedAtUtc:new Date().toISOString(),completedAtUtc:null,requestedIterations:20,executedIterations:0,

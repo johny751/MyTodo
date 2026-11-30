@@ -10,7 +10,8 @@ const e = process.env;
 const root = process.cwd();
 const args = process.argv.slice(2);
 const mouseBackMessages = args.includes('--mouse-back-messages');
-const outputArgument = args.find(argument => argument !== '--mouse-back-messages') || '';
+const probeEveryVerify = args.includes('--probe-every-verify');
+const outputArgument = args.find(argument => !argument.startsWith('--')) || '';
 const output = path.resolve(outputArgument);
 const expectedSourceHash = 'efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -50,10 +51,21 @@ function replaceOnce(needle, replacement, label) {
   adapted = adapted.replace(needle, replacement);
 }
 
-replaceOnce(`#include "ui.h"${newline}`, `#include "ui.h"${newline}#include <malloc.h>${newline}`, 'CRT heap declaration');
+replaceOnce(
+  `#include "ui.h"${newline}`,
+  `#include "ui.h"${newline}#include <malloc.h>${newline}static int d409HeapProbeActive;static void d409_heap_probe(const char*stage);${newline}`,
+  'CRT heap declaration and probe forward declaration'
+);
+if (probeEveryVerify) {
+  replaceOnce(
+    'static void verify(int ok,const char*name){checks++;printf("%s %s\\n",ok?"PASS":"FAIL",name);if(!ok){failures++;printf("ERROR %s\\n",app.db.error);}}',
+    'static void verify(int ok,const char*name){checks++;printf("%s %s\\n",ok?"PASS":"FAIL",name);if(!ok){failures++;printf("ERROR %s\\n",app.db.error);}if(d409HeapProbeActive){char stage[64];_snprintf_s(stage,sizeof(stage),_TRUNCATE,"after-verify-%03d",checks);d409_heap_probe(stage);}}',
+    'heap validation after each regression assertion'
+  );
+}
 replaceOnce(
   'static void reset_board(void){',
-  `static int d409HeapProbeActive;${newline}static void d409_heap_probe(const char*stage){char enabled[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${newline}static void reset_board(void){`,
+  `static void d409_heap_probe(const char*stage){char enabled[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${newline}static void reset_board(void){`,
   'heap checkpoint helper'
 );
 replaceOnce(
@@ -80,9 +92,18 @@ replaceOnce(
 );
 replaceOnce(
   '"Close dismisses child and parent return path in one click");reset_board();',
-  '"Close dismisses child and parent return path in one click");reset_board();d409_heap_probe("after-reset-board");d409HeapProbeActive=0;SetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",NULL);',
+  probeEveryVerify
+    ? '"Close dismisses child and parent return path in one click");reset_board();d409_heap_probe("after-reset-board");'
+    : '"Close dismisses child and parent return path in one click");reset_board();d409_heap_probe("after-reset-board");d409HeapProbeActive=0;SetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",NULL);',
   'post-close board reset'
 );
+if (probeEveryVerify) {
+  replaceOnce(
+    'free(ch1);free(ch2);free(ch3);printf("DRAG REGRESSION %d checks, %d failures\\n",checks,failures);return failures?1:0;',
+    'free(ch1);free(ch2);free(ch3);d409_heap_probe("after-drag-regression-cleanup");d409HeapProbeActive=0;SetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",NULL);printf("DRAG REGRESSION %d checks, %d failures\\n",checks,failures);return failures?1:0;',
+    'final heap checkpoint and disarm'
+  );
+}
 
 const adaptedBytes = Buffer.from(adapted, 'utf8');
 const adapterPath = path.join(output, 'drag-test.c');
@@ -161,6 +182,7 @@ const receipt = {
   environmentGate: 'D409_HEAP_TRACE=1',
   guiProbeArming: 'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1',
   backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP' : 'BM_CLICK',
+  probeFrequency: probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
   failFastExitCode: '0xD4090001',
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',
@@ -170,5 +192,6 @@ const receipt = {
     'reset-before-refresh', 'reset-after-refresh', 'reset-after-update', 'after-reset-board'
   ]
 };
+if (probeEveryVerify) receipt.checkpoints.push('after-every-verify-through-drag-regression-cleanup');
 fs.writeFileSync(path.join(output, 'source-receipt.json'), JSON.stringify(receipt, null, 2) + '\n', {flag: 'wx'});
 console.log(JSON.stringify({receipt: path.join(output, 'source-receipt.json'), ...receipt}, null, 2));
