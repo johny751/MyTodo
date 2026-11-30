@@ -12,7 +12,9 @@ const args = process.argv.slice(2);
 const mouseBackMessages = args.includes('--mouse-back-messages');
 const directBackCall = args.includes('--direct-back-call');
 const probeEveryVerify = args.includes('--probe-every-verify');
+const debugCrtChecks = args.includes('--debug-crt-checks');
 assert.ok(!(mouseBackMessages && directBackCall), 'Select only one Back route');
+assert.ok(!debugCrtChecks || (mouseBackMessages && probeEveryVerify), 'Debug CRT checks require the per-assertion mouse-message variant');
 const outputArgument = args.find(argument => !argument.startsWith('--')) || '';
 const output = path.resolve(outputArgument);
 const expectedSourceHash = 'efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b';
@@ -48,6 +50,13 @@ assert.equal(hash(originalDetail), hash(headDetail), 'The detail adapter input m
 
 let adapted = original.toString('utf8');
 const newline = original.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
+const memoryProbeHeader = debugCrtChecks ? '#include <crtdbg.h>' : '#include <malloc.h>';
+const memoryProbeKind = debugCrtChecks ? 'CRT' : 'HEAP';
+const memoryProbeFailureCode = debugCrtChecks ? '0xD4090002' : '0xD4090001';
+const memoryProbeSetup = debugCrtChecks
+  ? 'static int d409CrtConfigured;static void d409_configure_crt_heap(void){if(d409CrtConfigured)return;_CrtSetReportMode(_CRT_WARN,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ERROR,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);int flags=_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);_CrtSetDbgFlag(flags|_CRTDBG_ALLOC_MEM_DF);d409CrtConfigured=1;}'
+  : 'static void d409_configure_crt_heap(void){}';
+const memoryProbeCheck = debugCrtChecks ? '_CrtCheckMemory()' : 'HeapValidate((HANDLE)_get_heap_handle(),0,0)';
 function replaceOnce(needle, replacement, label) {
   assert.equal(adapted.split(needle).length - 1, 1, `Unique diagnostic adapter anchor: ${label}`);
   adapted = adapted.replace(needle, replacement);
@@ -55,7 +64,7 @@ function replaceOnce(needle, replacement, label) {
 
 replaceOnce(
   `#include "ui.h"${newline}`,
-  `#include "ui.h"${newline}#include <malloc.h>${newline}static int d409HeapProbeActive;static void d409_heap_probe(const char*stage);${newline}`,
+  `#include "ui.h"${newline}${memoryProbeHeader}${newline}${memoryProbeSetup}${newline}static int d409HeapProbeActive;static void d409_heap_probe(const char*stage);${newline}`,
   'CRT heap declaration and probe forward declaration'
 );
 if (probeEveryVerify) {
@@ -67,7 +76,7 @@ if (probeEveryVerify) {
 }
 replaceOnce(
   'static void reset_board(void){',
-  `static void d409_heap_probe(const char*stage){char enabled[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${newline}static void reset_board(void){`,
+  `static void d409_heap_probe(const char*stage){char enabled[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1')return;d409_configure_crt_heap();BOOL valid=${memoryProbeCheck};char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-${memoryProbeKind}] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),${memoryProbeFailureCode}))RaiseFailFastException(0,0,0);}${newline}static void reset_board(void){`,
   'heap checkpoint helper'
 );
 replaceOnce(
@@ -120,7 +129,7 @@ function replaceGuiOnce(needle, replacement, label) {
 
 replaceGuiOnce(
   `#include "ui.h"${guiNewline}`,
-  `#include "ui.h"${guiNewline}#include <malloc.h>${guiNewline}static void d409_heap_probe(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${guiNewline}`,
+  `#include "ui.h"${guiNewline}${memoryProbeHeader}${guiNewline}${memoryProbeSetup}${guiNewline}static void d409_heap_probe(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;d409_configure_crt_heap();BOOL valid=${memoryProbeCheck};char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-${memoryProbeKind}] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),${memoryProbeFailureCode}))RaiseFailFastException(0,0,0);}${guiNewline}`,
   'GUI heap checkpoint helper'
 );
 replaceGuiOnce(
@@ -145,7 +154,7 @@ function replaceDetailOnce(needle, replacement, label) {
 
 replaceDetailOnce(
   `#include "ui.h"${detailNewline}`,
-  `#include "ui.h"${detailNewline}#include <malloc.h>${detailNewline}static void d409_heap_probe_detail(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${detailNewline}`,
+  `#include "ui.h"${detailNewline}${memoryProbeHeader}${detailNewline}${memoryProbeSetup}${detailNewline}static void d409_heap_probe_detail(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;d409_configure_crt_heap();BOOL valid=${memoryProbeCheck};char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-${memoryProbeKind}] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),${memoryProbeFailureCode}))RaiseFailFastException(0,0,0);}${detailNewline}`,
   'detail heap checkpoint helper'
 );
 replaceDetailOnce(
@@ -161,7 +170,8 @@ fs.writeFileSync(adaptedGuiPath, adaptedGuiBytes, {flag: 'wx'});
 fs.writeFileSync(adaptedDetailPath, adaptedDetailBytes, {flag: 'wx'});
 const receipt = {
   schemaVersion: 1,
-  kind: 'd409-temporary-crt-heap-checkpoints',
+  kind: debugCrtChecks ? 'd409-temporary-debug-crt-checkpoints' : 'd409-temporary-crt-heap-checkpoints',
+  debugCrtChecks,
   sourceSha: e.GITHUB_SHA,
   frozenSourcePath: 'windows/drag-test.c',
   frozenSourceBytes: original.length,
@@ -188,7 +198,7 @@ const receipt = {
   backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP'
     : directBackCall ? 'detail_save(0)+ui_back() direct call' : 'BM_CLICK',
   probeFrequency: probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
-  failFastExitCode: '0xD4090001',
+  failFastExitCode: memoryProbeFailureCode,
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',
     'back-before-detail-close', 'back-after-detail-close', 'back-after-parent-open',

@@ -111,3 +111,21 @@ Candidate 46493839387/a1 的 D404、D409 原始九套均通过。D404补充拖�
 
 
 Android Home 手势诊断补记：SHA 2c6cebb 的失败轮有12个被系统接受的触摸事件，但 dumpsys window 在手势前后均显示 Activity 持有窗口焦点。该轮尾段上滑速度为2,745 px/s。相同 360px 手势导航配置的通过轮尾段速度为4,000 px/s。下一次只把 hosted D409 UiAutomation MOVE/UP 注入间隔由16ms改为8ms，其余坐标、10步轨迹、一次注入和无按键回退保持一致，以检验 Home 识别的速度门槛。产品代码未作改动，结果待新 SHA Actions。
+
+## 2026-12-01 — 8db153c 完整读回与逐断言诊断
+
+Candidate `46516968380/a1` 结论为 failure。18/18 官方 artifact 的 SHA-256 与 ZIP CRC 均通过。唯一失败 job 是 `windows-native`，失败步骤为五次固定旧拖动补充诊断。Windows D409 UI、Web、Android、domain 和源码准入 job 均通过。Android D409 四配置报告为 32/32，包括 412px gestural 的 U08 Home 手势。该手势回执包含 12 个被接受的 MotionEvent，请求时长为 88ms。
+
+Design `46516968571/a1` 六份报告共 96/96。冻结 C0 `46516968836/a1` 成功，独立读回 78 个用例、936 次执行与比较、702 条来源链、15,727 个 payload 散列和 176 个 lifecycle 散列，0 错误。Candidate 失败结论保持有效。
+
+Windows 诊断 `46517040639/a1` 的官方归档 SHA-256 为 `3084baaabb86896618668da07991f859c365912bfe2cc446407f3fded4039536`，ZIP CRC 通过。五种匹配 PDB 构建各执行 20 次。原始拖动 11/20 次以 `0xC0000374` 退出，直接调用 Back 组 10/20 次堆损坏，BM_CLICK 逐断言组 10/20 次堆损坏，普通 BM_CLICK 检查点组 5/20 次堆损坏、1/20 次访问冲突、1/20 次探针 fail-fast，其余 13 次完成 101 项检查。鼠标消息加逐断言组 12/20 次堆损坏。只有普通 BM_CLICK 检查点组的一次 `HeapValidate` 返回 corrupt，发生在第 5 次 `after-child-back`。其它组记录的检查点均有效。消息路径与直接调用路径的异常率相近。
+
+Full PageHeap 因托管 runner 缺少 GFlags 而 unavailable，未下载或安装工具。IFEO/注册表恢复回执为 `restored=true` 且无错误。现有异常阶段和检查点仍未定位最初写坏堆的位置。
+
+下一诊断加入 hosted-only Debug CRT 变体。该构建复用现有 Windows 源清单，使用 `/MTd`、`_CRTDBG_MAP_ALLOC` 与强制包含 `crtdbg.h`，在冻结拖动夹具的逐断言和 Back 边界调用 `_CrtCheckMemory`。同一 SHA 的标准构建、原九套和匹配 PDB 归档继续保留。诊断只在 GitHub Actions 运行，临时源适配器将冻结 `windows/drag-test.c`、`gui.c` 和 `detail.c` 的原始 SHA-256 写入回执。Debug CRT 会改变分配布局与时序，结果作为该仪器构建的单独观测。
+
+## 2026-12-01 — Debug CRT 逐断言变体待托管验证
+
+在现有逐断言鼠标消息变体上新增 hosted-only Debug CRT 构建，隔离使用 /MTd、_CRTDBG_MAP_ALLOC 和 /FIcrtdbg.h，在 Back fixture 激活后对每条断言执行 _CrtCheckMemory。标准候选及既有 /MT 检查点构建不改变。构建回执绑定适配测试源、GUI 和详情源哈希，诊断输出保留逐次检查状态与匹配 PDB。
+
+静态检查已完成：Node 语法通过；ruamel.yaml 以 YAML 1.2 解析工作流成功，31 个步骤 ID 唯一；git diff --check 通过。Debug CRT 编译和运行尚未执行，等待新 SHA 的 GitHub Actions。无结果前不确定首次损坏位置。

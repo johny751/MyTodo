@@ -17,7 +17,7 @@ const temp=fs.realpathSync(e.RUNNER_TEMP);
 function existing(p){const full=fs.realpathSync(p);assert.ok(full.toLowerCase().startsWith(temp.toLowerCase()+path.sep));let cur=full;while(cur.toLowerCase()!==temp.toLowerCase()){assert.equal(fs.lstatSync(cur).isSymbolicLink(),false);cur=path.dirname(cur);}return full;}
 const exe=existing(exeArg),debuggerExe=existing(debuggerArg),originalPath=existing(originalArg);
 const output=path.resolve(outputArg);assert.equal(path.dirname(output).toLowerCase(),temp.toLowerCase());
-assert.match(path.basename(output),/^d409-debugger-evidence-(?:(?:heap-probe(?:-mouse)?|heap-assertion|direct-back)-)?[0-9]+-[0-9]+$/);
+assert.match(path.basename(output),/^d409-debugger-evidence-(?:(?:heap-probe(?:-mouse)?|heap-assertion|direct-back|heap-crt)-)?[0-9]+-[0-9]+$/);
 assert.equal(fs.existsSync(output),false);fs.mkdirSync(output);
 const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const original=JSON.parse(fs.readFileSync(originalPath));
@@ -32,13 +32,19 @@ assert.equal(build.debugSymbols?.externalDebuggerOnly,true);
 const diagnosticTestSource=build.diagnosticTestSource||null;
 assert.equal(Boolean(diagnosticTestSource),e.D409_HEAP_TRACE==='1');
 if(diagnosticTestSource){
-  assert.equal(diagnosticTestSource.kind,'d409-temporary-crt-heap-checkpoints');
+  assert.ok(['d409-temporary-crt-heap-checkpoints','d409-temporary-debug-crt-checkpoints'].includes(diagnosticTestSource.kind));
+  assert.equal(Boolean(diagnosticTestSource.debugCrtChecks),e.D409_CRT_CHECKS==='1');
   assert.equal(diagnosticTestSource.sourceSha,e.GITHUB_SHA);
   assert.equal(diagnosticTestSource.originalSourceModified,false);
   assert.equal(diagnosticTestSource.frozenSourceSha256,hash(path.join(root,'windows/drag-test.c')));
   assert.equal(diagnosticTestSource.environmentGate,'D409_HEAP_TRACE=1');
   assert.equal(diagnosticTestSource.guiProbeArming,'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1');
   assert.equal(diagnosticTestSource.frozenDetailSourceSha256,hash(path.join(root,'windows/detail.c')));
+  if(diagnosticTestSource.debugCrtChecks){
+    assert.equal(build.debugCrt?.runtimeLibrary,'/MTd');
+    assert.equal(build.debugCrt?.allocationMapMacro,'_CRTDBG_MAP_ALLOC');
+    assert.equal(build.debugCrt?.forcedInclude,'crtdbg.h');
+  }
   assert.ok(['BM_CLICK','WM_LBUTTONDOWN+WM_LBUTTONUP','detail_save(0)+ui_back() direct call'].includes(diagnosticTestSource.backInputRoute));
   assert.ok(['fixed Back and reset boundaries','every verify after Back fixture arming'].includes(diagnosticTestSource.probeFrequency));
 }
@@ -66,6 +72,8 @@ try {
     const passes=stdout.split(/\r?\n/).filter(line=>/^PASS\b/.test(line));
     const heapProbeStages=stdout.split(/\r?\n/).map(line=>line.match(/^\[DEBUG-D409-HEAP\] ([^ ]+) (valid|corrupt)$/)).filter(Boolean).map(match=>({stage:match[1],status:match[2]}));
     const heapCorruptionStage=heapProbeStages.find(row=>row.status==='corrupt')?.stage||null;
+    const crtProbeStages=stdout.split(/\r?\n/).map(line=>line.match(/^\[DEBUG-D409-CRT\] ([^ ]+) (valid|corrupt)$/)).filter(Boolean).map(match=>({stage:match[1],status:match[2]}));
+    const crtCorruptionStage=crtProbeStages.find(row=>row.status==='corrupt')?.stage||null;
     const checksComplete=/DRAG REGRESSION 101 checks, 0 failures\s*$/.test(stdout.trim())&&passes.length===101&&failLines.length===0;
     const productSymbols=events.filter(row=>row.type==='product-symbols');
     const symbolsMatched=productSymbols.length===1&&productSymbols[0].matchedPdbLoaded===true&&productSymbols[0].pdbUnmatched===false;
@@ -73,9 +81,9 @@ try {
     const observedPass=integrity&&execution.status===0&&exit.childExitCode===0&&checksComplete;
     const files=[];function inventory(directory){for(const entry of fs.readdirSync(directory,{withFileTypes:true})){const file=path.join(directory,entry.name);assert.equal(fs.lstatSync(file).isSymbolicLink(),false);if(entry.isDirectory())inventory(file);else files.push({path:path.relative(dir,file).replaceAll('\\','/'),bytes:fs.statSync(file).size,sha256:hash(file)});}}inventory(dir);
     report.runResults.push({iteration,durationMs:Date.now()-start,wrapperExitCode:execution.status,wrapperSignal:execution.signal,error:execution.error?String(execution.error):null,
-      childExit:exit,parseError,checksComplete,passLines:passes.length,failLines,...(diagnosticTestSource?{heapProbeStages,heapCorruptionStage}:{}),productSymbols,symbolsMatched,integrity,observedPass,
+      childExit:exit,parseError,checksComplete,passLines:passes.length,failLines,...(diagnosticTestSource?{heapProbeStages,heapCorruptionStage}:{}),...(diagnosticTestSource?.debugCrtChecks?{crtProbeStages,crtCorruptionStage}:{}),productSymbols,symbolsMatched,integrity,observedPass,
       exceptions:events.filter(row=>row.type==='exception'),captures:events.filter(row=>row.type==='dump'),files});
-    report.executedIterations=iteration;save();console.log(`${observedPass?'PASS':'FAIL'} debugger iteration ${iteration}: child ${exit?.childExitHex??'unknown'}, ${passes.length} PASS lines${heapCorruptionStage?`, CRT heap corrupt at ${heapCorruptionStage}`:''}`);
+    report.executedIterations=iteration;save();console.log(`${observedPass?'PASS':'FAIL'} debugger iteration ${iteration}: child ${exit?.childExitHex??'unknown'}, ${passes.length} PASS lines${heapCorruptionStage?`, heap corrupt at ${heapCorruptionStage}`:''}${crtCorruptionStage?`, Debug CRT check failed at ${crtCorruptionStage}`:''}`);
     // Never continue after an unknown/live process or broken debugger ownership boundary.
     if(!exit||exit.processStillRunning||exit.diagnosticFatal||execution.error)throw Error('Debugger ownership/integrity failed; remaining fixed iterations were not executed.');
   }

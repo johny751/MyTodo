@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 15912,
-      "sha256": "ddd47ea1100bfdd7f82b4f2b14cc131adb0833b396a78c77b468509890b06e97",
+      "bytes": 18745,
+      "sha256": "bae193633dd73b9f8aa3c309df1aae69df684e660d387c768002a5c8deb2c43c",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 17999,
-      "sha256": "492318c9338d052c4a66439f5785fa5af56cae77f4c1bc1268479efc349b2775",
+      "bytes": 20920,
+      "sha256": "736b7f2a661f9eb311213a47344070e0c75f0d065a9951cd1f8c4920b6737ce4",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -357,8 +357,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 11217,
-      "sha256": "47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb",
+      "bytes": 11819,
+      "sha256": "b56fcd349d23a7131f3f04718147957869a8518e6f934ebeb5bba673b41aaed5",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -573,8 +573,8 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 13565,
-      "sha256": "c7bd81ece10493d0941da21f90337d2133660ae3c0c5dd384b411e858da33ca4",
+      "bytes": 14835,
+      "sha256": "cb55ffd4f7db6091838bbeeb6fa171a6747574cea71f2ba73595a48ed22ab044",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -585,8 +585,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 8985,
-      "sha256": "399395b708bc2ee0c2f922b5923c1ebf276b519bafcd04b1d80c56aa270a9918",
+      "bytes": 9792,
+      "sha256": "46d71e502ef6684ccfdd82c9d5cf2b6d60380d2ac70215286c78424383c6df70",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
