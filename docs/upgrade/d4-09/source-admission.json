@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 20920,
-      "sha256": "736b7f2a661f9eb311213a47344070e0c75f0d065a9951cd1f8c4920b6737ce4",
+      "bytes": 21997,
+      "sha256": "ecc5db91ad0534b869db11d430891b1071990732673345a50fa5cd71d637f586",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -573,8 +573,8 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 14835,
-      "sha256": "cb55ffd4f7db6091838bbeeb6fa171a6747574cea71f2ba73595a48ed22ab044",
+      "bytes": 14925,
+      "sha256": "bfd462d6b37a42f0f296d71d48758ef707d99c89aa07b26f032984f31f8bb5fd",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

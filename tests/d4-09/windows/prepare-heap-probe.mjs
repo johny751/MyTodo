@@ -54,7 +54,7 @@ const memoryProbeHeader = debugCrtChecks ? '#include <crtdbg.h>' : '#include <ma
 const memoryProbeKind = debugCrtChecks ? 'CRT' : 'HEAP';
 const memoryProbeFailureCode = debugCrtChecks ? '0xD4090002' : '0xD4090001';
 const memoryProbeSetup = debugCrtChecks
-  ? 'static int d409CrtConfigured;static void d409_configure_crt_heap(void){if(d409CrtConfigured)return;_CrtSetReportMode(_CRT_WARN,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ERROR,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE|_CRTDBG_FILE_STDERR);int flags=_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);_CrtSetDbgFlag(flags|_CRTDBG_ALLOC_MEM_DF);d409CrtConfigured=1;}'
+  ? 'static int d409CrtConfigured;static void d409_configure_crt_heap(void){if(d409CrtConfigured)return;_CrtSetReportMode(_CRT_WARN,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_WARN,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ERROR,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ERROR,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ASSERT,_CRTDBG_FILE_STDERR);int flags=_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);_CrtSetDbgFlag(flags|_CRTDBG_ALLOC_MEM_DF);d409CrtConfigured=1;}'
   : 'static void d409_configure_crt_heap(void){}';
 const memoryProbeCheck = debugCrtChecks ? '_CrtCheckMemory()' : 'HeapValidate((HANDLE)_get_heap_handle(),0,0)';
 function replaceOnce(needle, replacement, label) {

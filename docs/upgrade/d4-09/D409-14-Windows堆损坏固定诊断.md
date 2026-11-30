@@ -124,6 +124,12 @@ Full PageHeap 因托管 runner 缺少 GFlags 而 unavailable，未下载或安�
 
 下一诊断加入 hosted-only Debug CRT 变体。该构建复用现有 Windows 源清单，使用 `/MTd`、`_CRTDBG_MAP_ALLOC` 与强制包含 `crtdbg.h`，在冻结拖动夹具的逐断言和 Back 边界调用 `_CrtCheckMemory`。同一 SHA 的标准构建、原九套和匹配 PDB 归档继续保留。诊断只在 GitHub Actions 运行，临时源适配器将冻结 `windows/drag-test.c`、`gui.c` 和 `detail.c` 的原始 SHA-256 写入回执。Debug CRT 会改变分配布局与时序，结果作为该仪器构建的单独观测。
 
+### 2026-12-01 Debug CRT 报告配置构建失败
+
+SHA `a476c729d6d6523b25cdb6a265552846e74b94f3` 的官方 Windows 诊断 artifact `15431238918` 已核对官方 SHA-256 和 ZIP CRC。Debug CRT 临时源回执确认冻结 drag-test、GUI 和详情源码散列均匹配，且 `productLogicModified=false`。但 `d409-crt-heap-probe/build.log` 在临时 `gui.c`、`detail.c` 和 `drag-test.c` 的第 3 行出现 MSVC C2297/C2198。原因是将 `_CRTDBG_FILE_STDERR` 句柄作为 `_CrtSetReportMode` 的位标志使用。Build step 虽以 `continue-on-error` 保留后续诊断，编译实际失败，九套件和 20 轮 Debug CRT 诊断均 skipped。本 SHA 没有产生 Debug CRT 检查结果，也没有新的堆损坏边界证据。
+
+已在测试源适配器中改为分别设置 `_CrtSetReportMode(..., _CRTDBG_MODE_FILE)` 与 `_CrtSetReportFile(..., _CRTDBG_FILE_STDERR)`。此修正待静态准入刷新、发布和新 SHA GitHub Actions 编译/运行。此前标准与 HeapValidate 诊断结果继续保持独立，不能用该次工具构建失败推断产品缺陷。
+
 ## 2026-12-01 — Debug CRT 逐断言变体待托管验证
 
 在现有逐断言鼠标消息变体上新增 hosted-only Debug CRT 构建，隔离使用 /MTd、_CRTDBG_MAP_ALLOC 和 /FIcrtdbg.h，在 Back fixture 激活后对每条断言执行 _CrtCheckMemory。标准候选及既有 /MT 检查点构建不改变。构建回执绑定适配测试源、GUI 和详情源哈希，诊断输出保留逐次检查状态与匹配 PDB。
