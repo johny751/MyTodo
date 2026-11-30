@@ -69,7 +69,7 @@ export async function prepareD405NotificationAdapter({root,outputDirectory,env=p
     originalSourcePath:originalRelativePath,
     originalSourceSha256:sha256(originalBytes),
     checkoutSourceSha256:sha256(checkoutBytes),
-    adaptedSourcePath,
+    adaptedSourcePath:adapterSourcePath,
     adaptedSourceSha256:sha256(adaptedBytes),
     adaptedSourceBytes:adaptedBytes.length,
     originalWorkingTreeBytesVerified:true,

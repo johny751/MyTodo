@@ -375,8 +375,8 @@
     },
     {
       "path": "tests/d4-09/android/d405-notification-adapter.mjs",
-      "bytes": 5295,
-      "sha256": "cd60545b8bf0768c948460ab8d2ce9f891e6f0ae6fa834d5fc528df6b9580ea7",
+      "bytes": 5313,
+      "sha256": "1f9a026960496a42abeb22c7740ed125514e088bdfc90571aa67f5cf2f8ad086",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
