@@ -195,15 +195,19 @@ public final class D409UiInstrumentation extends Instrumentation {
             awaitInput(field, observations, "focused-ime-ready", 8000, 250, row ->
                 row.getBoolean("focused") && row.getBoolean("windowFocused") && row.getBoolean("shown")
                     && row.getBoolean("imeVisible") && row.getBoolean("inputActive") && row.getBoolean("acceptingText"));
-            long now = SystemClock.uptimeMillis();
-            sendKeySync(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A, 0, KeyEvent.META_CTRL_ON));
-            sendKeySync(new KeyEvent(now, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_A, 0, KeyEvent.META_CTRL_ON));
-            keys.put(new JSONObject().put("key", "CTRL+A").put("startedAt", now).put("returnedAt", SystemClock.uptimeMillis()));
-            awaitInput(field, observations, "all-text-selected", 5000, 0, row ->
-                row.getBoolean("focused") && Math.min(row.getInt("selectionStart"), row.getInt("selectionEnd")) == 0
-                    && Math.max(row.getInt("selectionStart"), row.getInt("selectionEnd")) == row.getString("text").length());
-            now = SystemClock.uptimeMillis(); sendKeyDownUpSync(KeyEvent.KEYCODE_DEL);
-            keys.put(new JSONObject().put("key", "DEL").put("startedAt", now).put("returnedAt", SystemClock.uptimeMillis()));
+            long now = SystemClock.uptimeMillis(); sendKeyDownUpSync(KeyEvent.KEYCODE_MOVE_END);
+            keys.put(new JSONObject().put("key", "MOVE_END").put("startedAt", now).put("returnedAt", SystemClock.uptimeMillis()));
+            awaitInput(field, observations, "cursor-at-end", 5000, 0, row ->
+                row.getBoolean("focused") && row.getInt("selectionStart") == row.getString("text").length()
+                    && row.getInt("selectionEnd") == row.getString("text").length());
+            int charactersToDelete = inputObservation(field).getString("text").length();
+            for (int i = 0; i < charactersToDelete; i++) {
+                now = SystemClock.uptimeMillis(); sendKeyDownUpSync(KeyEvent.KEYCODE_DEL);
+                keys.put(new JSONObject().put("key", "DEL").put("startedAt", now).put("returnedAt", SystemClock.uptimeMillis()));
+                int remainingCharacters = charactersToDelete - i - 1;
+                awaitInput(field, observations, "existing-text-shortened", 5000, 0, row ->
+                    row.getBoolean("focused") && row.getString("text").length() == remainingCharacters);
+            }
             awaitInput(field, observations, "text-cleared", 5000, 0, row -> row.getBoolean("focused") && row.getString("text").isEmpty());
             if (!value.isEmpty()) {
                 now = SystemClock.uptimeMillis(); sendStringSync(value);
