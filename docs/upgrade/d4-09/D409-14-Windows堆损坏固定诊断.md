@@ -63,7 +63,7 @@ D403 原始 UI 回归为 57/58。唯一失败 `android-touch-subtask-order-immed
 
 Candidate `46459577621/a1` 的 D409 原始九套件报告显示 `legacy-drag` 通过，D409 独立固定补充拖动 5/5 次均完成 101 项且退出码为 0。D404 的独立固定补充拖动为 4/5，第 5 次在第 85 项子详情返回断言后以 `0xC0000005` 退出。D409 新 UI 两 DPI 各 24/24，timer-history 两 DPI 各 10/10。原始拖动观测未配套 PDB，因此这些固定次数通过不关闭先前访问冲突记录。
 
-D404 与 D409 的固定 ASan 步骤均在构建前被来源哈希门禁拒绝，提示 `scripts/build-windows.mjs` 与旧固定值不同；这轮没有 ASan 构建或 ASan 拖动执行。对当前标准构建器的候选源清单、D404/D409 条件定义以及 `/O1`、`/MT` 编译选项完成静态比对后，将 ASan runner 的精确构建器哈希固定值更新为当前文件 SHA-256 `47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb`。更新后的 runner 尚未经 GitHub Actions 验证。
+D404 与 D409 的固定 ASan 步骤在 SHA `a476c729d6d6523b25cdb6a265552846e74b94f3` 构建前被来源哈希门禁拒绝，提示 `scripts/build-windows.mjs` 与固定值不同；该 SHA 没有 ASan 构建或 ASan 拖动执行。此前将 ASan runner 的固定值更新为 `47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb`，但该值对应的构建器已被后续 Debug CRT 诊断改动替代。已重新复核当前标准构建器的候选源清单、D404/D409 条件定义及 `/O1`、`/MT` 编译选项，并把 ASan runner 的固定值更新为当前文件 SHA-256 `b56fcd349d23a7131f3f04718147957869a8518e6f934ebeb5bba673b41aaed5`。等待新 SHA 的托管 Actions 验证。
 
 逐断言 CRT 堆探针作业 `46459577847/a1` 已结束，官方作业因固定 20 次诊断中存在失败而以 failure 收尾。原始报告和逐检查点回执待下载与独立读回后，才能记录各类异常、首个无效堆检查点和对应测试断言。当前不把作业状态或补充五次通过视为根因结论。
 
