@@ -86,8 +86,17 @@ Full PageHeap 因 hosted runner 缺少 GFlags 而 unavailable，未下载或安�
 
 提交 `5f196bb029583252fb23e2a21fda61148764d5cf` 的 ASan 官方归档已核对 GitHub digest、ZIP CRC 和 1,098 个内部文件散列。D404 与 D409 各固定执行 20 次，均为 20/20 次完成 101 项检查、退出码 0，未出现 ASan 报告。诊断回执明确标记 `originalFailureResolved=false`，原生间歇性故障仍未关闭。
 
-同 SHA Candidate `46482302719/a1` 以 failure 结束。D404 Windows 九套原回归的 `legacy-drag` 在第 85 项“子详情替换父项并保留返回路径”断言后以 `0xC0000005` 退出；独立五次拖动中第 2 次在同一断言后访问冲突，另外四次通过。该补充运行没有匹配 PDB。D409 原九套回归 9/9 通过，补充拖动四次通过、一次在同一父子返回断言后以 `0xC0000005` 退出。D409 UI 在 96/144 DPI 各 24/24，计时历史各 10/10，Android D409 UI 32/32。Android 原回归 57/58，唯一失败为 D403 `android-native-timer-real-buttons-pause-resume`，错误为 `Native start button`。Web、D405、源码准入和 domain 检查通过。
+同 SHA Candidate `46482302719/a1` 以 failure 结束。D404 Windows 原九套全部通过。独立补充五次拖动中第 2 次在“子事项详情替换父事项并保留返回路径”断言后以 `0xC0000005` 退出，其余四次通过。该补充运行没有匹配 PDB。D409 原九套 9/9 通过，补充拖动第 5 次在相同父子返回断言后以 `0xC0000005` 退出，其余四次通过。D409 UI 在 96/144 DPI 各 24/24，计时历史各 10/10，Android D409 UI 32/32。Android 原回归 57/58，唯一失败为 D403 `android-native-timer-real-buttons-pause-resume`，错误为 `Native start button`。Web、D405、源码准入和 domain 检查通过。
 
 同 SHA Design `46482299616/a1` 的六份平台报告共 96/96，130 个截图散列已核验。冻结 C0 `46482299515/a1` 结论 success，独立读回通过 78 个用例、936 次执行和比较、702 条来源链、15,717 个 payload 文件散列及 176 个 lifecycle 文件散列，0 错误。C0 结果仅证明其冻结矩阵通过，不改变 Candidate 的失败结论。
 
 上述观测显示 ASan 执行干净与标准 EXE 间歇性访问冲突同时存在。当前未定位最初破坏堆的写入位置；不以 sanitizer 通过、单次拖动通过或 D409 子集通过认定问题解决。Full PageHeap 仍因 hosted runner 缺少 GFlags 未执行。
+
+
+## 2026-12-01 — 2c6cebb 当前候选与直调对照
+
+Candidate 46493839387/a1 的 D404、D409 原始九套均通过。D404补充拖动第1/5次、D409补充拖动第5/5次均以 0xC0000005 退出，其余各四次通过。D404 与 D409 hosted-only ASan 各20/20次完成101项且无 ASan 报告。Windows补充诊断仍失败，Candidate 保持 failure。原始和诊断归档各自绑定官方 artifact digest 并通过 ZIP CRC。
+
+新增的直调控制由 hosted Windows Actions 从冻结 drag-test 副本生成，不改 GUI、详情实现或原始测试文件。它在同一 STA 测试线程直接调用 detail_save(0) 与 ui_back()，绕过 Back 按钮消息分派，使用匹配 PDB 固定运行20次并记录异常。该差分用于检查同步按钮命令派发是否参与访问冲突，目前尚未运行，不构成根因结论。
+
+同 SHA D409 Android UI 31/32。唯一失败在412宽度 gestural 的 U08，Home 手势后8秒未观察到 Activity 失去窗口焦点；其余三配置各8/8。错误来自 actual system Home removes app focus 断言，截图及27份原报告的独立读取没有归档错误。Android原始保留回归 job 通过。

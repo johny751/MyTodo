@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 13169,
-      "sha256": "15897d084816be665d55dc27ced9479c4613ef6935b8f00039389c62e47f09c2",
+      "bytes": 15912,
+      "sha256": "ddd47ea1100bfdd7f82b4f2b14cc131adb0833b396a78c77b468509890b06e97",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 14950,
-      "sha256": "b7928290a2fe3dac5e4f1f66639bf7f3858b18b6f09badddb701429d6701933a",
+      "bytes": 16081,
+      "sha256": "8131a4496637f83187ed19864c5ee4c7281530fdfb15b9eb3b9cb8f1f651d606",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -573,8 +573,8 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 13187,
-      "sha256": "57a940db4c6f458dfddbe0501edae6a20e5768d36e10c08396e2dd8aa578740e",
+      "bytes": 13565,
+      "sha256": "c7bd81ece10493d0941da21f90337d2133660ae3c0c5dd384b411e858da33ca4",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -585,8 +585,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 8934,
-      "sha256": "1ac6486d5abb19b7545c73000d0c0cd84ce657e91abc622ab6fb2b372ca69599",
+      "bytes": 8985,
+      "sha256": "399395b708bc2ee0c2f922b5923c1ebf276b519bafcd04b1d80c56aa270a9918",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
