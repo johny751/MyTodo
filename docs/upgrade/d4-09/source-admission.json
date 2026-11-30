@@ -51,8 +51,8 @@
     },
     {
       "path": "android/d408/src/local/gxtodo/replica/D409TimerViews.java",
-      "bytes": 6995,
-      "sha256": "2d86a93eb497dc4441f7f4a4776bb8261d8dbc6efaaead9cb0589661e02ad9e9",
+      "bytes": 7611,
+      "sha256": "2533f5cccb7e0dd7f0e973fd14fad5cdb6fa521628240582e5219cebfa32ab48",
       "reason": "Authorized Android native timer presentation and bounded task picker; original state service and persistence protected"
     },
     {
@@ -153,8 +153,14 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 8375,
-      "sha256": "bcc208a872d3720b2fb34cd8f9bf7f32808ccaf4938e4c5204c7b0c501de4e2a",
+      "bytes": 11224,
+      "sha256": "bf81f44393202bddf33d8b3e3befba1481633d89f4f0f72eb7aef85a07f5ce72",
+      "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
+    },
+    {
+      "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
+      "bytes": 3129,
+      "sha256": "95913ec7edd0411c73b7b2554b926ef43aea69426d522432a6d40db7a7db8e29",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -591,8 +597,8 @@
     },
     {
       "path": "tests/d4-09/windows/windows-asan-drag.mjs",
-      "bytes": 20780,
-      "sha256": "74502e4055457c93097e6c1fb33af508705b05f40e3e2b1b8d6b2cbb2f55488e",
+      "bytes": 20770,
+      "sha256": "f6cd65100afbe02a5fa15b2fc151ed9a7ebab31d7d49dc257fc532d411da93d4",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

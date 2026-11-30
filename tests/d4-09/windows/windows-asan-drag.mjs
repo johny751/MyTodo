@@ -37,7 +37,7 @@ const hash = async file => { const digest = createHash('sha256'); for await (con
 const builderFile = path.join(root, 'scripts/build-windows.mjs');
 const builderHash = await hash(builderFile);
 // A changed standard builder invalidates this mirrored input/flag contract; review, never auto-adapt.
-need(builderHash === '4620fcb99b6ebd2fd5cf3735ff6081edfdec2113448c77a2c4c034b4b66f48d9', 'Standard builder changed: re-review exact sources/flags before diagnostics');
+need(builderHash === '47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb', 'Reviewed Windows builder source hash required before diagnostics');
 const originalExeHash = await hash(originalExe), originalReportRaw = await fs.readFile(originalReportPath), original = JSON.parse(originalReportRaw);
 need(original.schema === 1 && original.suite === 'D4-04 native candidate' && original.productionAdmission === false && original.executedOn === 'GitHub Actions windows runner', 'Original isolated nine-suite schema required');
 need(original.sourceSha === env.GITHUB_SHA && String(original.runId) === env.GITHUB_RUN_ID && String(original.runAttempt) === env.GITHUB_RUN_ATTEMPT, 'Original report source/run/attempt mismatch');
