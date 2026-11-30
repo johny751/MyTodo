@@ -30,6 +30,11 @@ const baseline = execFileSync('git', ['show', '7c217d8779ccf21e13733b28868e015e9
 assert.equal(hash(original), expectedSourceHash, 'The frozen original drag test source must stay exact');
 assert.equal(hash(baseline), expectedSourceHash, 'The adapter input must match the frozen D4-08 baseline');
 
+const guiSourcePath = path.join(root, 'windows/gui.c');
+const originalGui = fs.readFileSync(guiSourcePath);
+const headGui = execFileSync('git', ['show', 'HEAD:windows/gui.c']);
+assert.equal(hash(originalGui), hash(headGui), 'The GUI adapter input must match the exact Actions source');
+
 let adapted = original.toString('utf8');
 const newline = original.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
 function replaceOnce(needle, replacement, label) {
@@ -50,7 +55,7 @@ replaceOnce(
 );
 replaceOnce(
   'ui_open(a,0,0,0);ui_open(child,0,0,0);verify(app.editor',
-  'd409HeapProbeActive=1;d409_heap_probe("before-parent-open");ui_open(a,0,0,0);d409_heap_probe("after-parent-open");ui_open(child,0,0,0);d409_heap_probe("after-parent-replaced-by-child");verify(app.editor',
+  'SetEnvironmentVariableA("D409_HEAP_PROBE_ARMED","1");d409HeapProbeActive=1;d409_heap_probe("before-parent-open");ui_open(a,0,0,0);d409_heap_probe("after-parent-open");ui_open(child,0,0,0);d409_heap_probe("after-parent-replaced-by-child");verify(app.editor',
   'parent and child open sequence'
 );
 replaceOnce(
@@ -65,14 +70,39 @@ replaceOnce(
 );
 replaceOnce(
   '"Close dismisses child and parent return path in one click");reset_board();',
-  '"Close dismisses child and parent return path in one click");reset_board();d409_heap_probe("after-reset-board");d409HeapProbeActive=0;',
+  '"Close dismisses child and parent return path in one click");reset_board();d409_heap_probe("after-reset-board");d409HeapProbeActive=0;SetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",NULL);',
   'post-close board reset'
 );
 
 const adaptedBytes = Buffer.from(adapted, 'utf8');
 const adapterPath = path.join(output, 'drag-test.c');
+let adaptedGui = originalGui.toString('utf8');
+const guiNewline = originalGui.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
+function replaceGuiOnce(needle, replacement, label) {
+  assert.equal(adaptedGui.split(needle).length - 1, 1, `Unique diagnostic GUI adapter anchor: ${label}`);
+  adaptedGui = adaptedGui.replace(needle, replacement);
+}
+
+replaceGuiOnce(
+  `#include "ui.h"${guiNewline}`,
+  `#include "ui.h"${guiNewline}#include <malloc.h>${guiNewline}static void d409_heap_probe(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;HANDLE heap=(HANDLE)_get_heap_handle();BOOL valid=HeapValidate(heap,0,0);char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-HEAP] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),0xD4090001))RaiseFailFastException(0,0,0);}${guiNewline}`,
+  'GUI heap checkpoint helper'
+);
+replaceGuiOnce(
+  'void ui_back(void){if(app.editor){char*previous=_strdup(app.editor->key);if(!detail_save(1)){free(previous);return;}if(app.forwardDepth<64)',
+  'void ui_back(void){if(app.editor){char*previous=_strdup(app.editor->key);d409_heap_probe("back-before-detail-close");if(!detail_save(1)){free(previous);return;}d409_heap_probe("back-after-detail-close");if(app.forwardDepth<64)',
+  'back close boundary'
+);
+replaceGuiOnce(
+  'if(app.depth){char*k=app.editorStack[--app.depth];ui_open(k,0,0,0);free(k);}return;}if(*app.group)',
+  'if(app.depth){char*k=app.editorStack[--app.depth];ui_open(k,0,0,0);free(k);d409_heap_probe("back-after-parent-open");}return;}if(*app.group)',
+  'parent re-open boundary'
+);
+const adaptedGuiBytes = Buffer.from(adaptedGui, 'utf8');
+const adaptedGuiPath = path.join(output, 'gui.c');
 fs.mkdirSync(output);
 fs.writeFileSync(adapterPath, adaptedBytes, {flag: 'wx'});
+fs.writeFileSync(adaptedGuiPath, adaptedGuiBytes, {flag: 'wx'});
 const receipt = {
   schemaVersion: 1,
   kind: 'd409-temporary-crt-heap-checkpoints',
@@ -83,12 +113,20 @@ const receipt = {
   adaptedSourcePath: adapterPath,
   adaptedSourceBytes: adaptedBytes.length,
   adaptedSourceSha256: hash(adaptedBytes),
+  frozenGuiSourcePath: 'windows/gui.c',
+  frozenGuiSourceBytes: originalGui.length,
+  frozenGuiSourceSha256: hash(originalGui),
+  adaptedGuiSourcePath: adaptedGuiPath,
+  adaptedGuiSourceBytes: adaptedGuiBytes.length,
+  adaptedGuiSourceSha256: hash(adaptedGuiBytes),
   originalSourceModified: false,
   productLogicModified: false,
   environmentGate: 'D409_HEAP_TRACE=1',
+  guiProbeArming: 'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1',
   failFastExitCode: '0xD4090001',
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',
+    'back-before-detail-close', 'back-after-detail-close', 'back-after-parent-open',
     'after-child-back', 'after-child-reopen', 'after-child-close',
     'reset-before-refresh', 'reset-after-refresh', 'reset-after-update', 'after-reset-board'
   ]
