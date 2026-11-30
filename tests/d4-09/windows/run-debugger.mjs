@@ -17,7 +17,7 @@ const temp=fs.realpathSync(e.RUNNER_TEMP);
 function existing(p){const full=fs.realpathSync(p);assert.ok(full.toLowerCase().startsWith(temp.toLowerCase()+path.sep));let cur=full;while(cur.toLowerCase()!==temp.toLowerCase()){assert.equal(fs.lstatSync(cur).isSymbolicLink(),false);cur=path.dirname(cur);}return full;}
 const exe=existing(exeArg),debuggerExe=existing(debuggerArg),originalPath=existing(originalArg);
 const output=path.resolve(outputArg);assert.equal(path.dirname(output).toLowerCase(),temp.toLowerCase());
-assert.match(path.basename(output),/^d409-debugger-evidence-[0-9]+-[0-9]+$/);
+assert.match(path.basename(output),/^d409-debugger-evidence-(?:heap-probe-)?[0-9]+-[0-9]+$/);
 assert.equal(fs.existsSync(output),false);fs.mkdirSync(output);
 const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const original=JSON.parse(fs.readFileSync(originalPath));

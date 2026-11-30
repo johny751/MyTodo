@@ -28,7 +28,7 @@
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
       "bytes": 7519,
-      "sha256": "b1fe2d3403eca438785c0c56aab9b741b73c56d60aef68857ea537594848fcb8",
+      "sha256": "899ac5fd7b846f00e3e4ab1de3efde0cfa80260ed9969a522f79c58970632e90",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -579,8 +579,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 8444,
-      "sha256": "8c440d964f621dde9587d4f989b7dc306cea155eb3182557355c94b66b7dc8be",
+      "bytes": 8460,
+      "sha256": "cbfe694cf30b06ca56e1ee5ff897ba4552249bbc63c5bbf985300fd09acd0b4f",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

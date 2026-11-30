@@ -91,7 +91,7 @@ jobs:
           "$env:RUNNER_TEMP/d409-heap-probe/MyTodo-D408-Candidate.exe"
           "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
           "$env:RUNNER_TEMP/d4-d409-heap-probe-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT/native-regression.json"
-          "$env:RUNNER_TEMP/d409-heap-probe-debugger-evidence-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          "$env:RUNNER_TEMP/d409-debugger-evidence-heap-probe-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Five fixed Full PageHeap drags with exact configuration restoration
         id: pageheap
         if: ${{ !cancelled() && steps.product.outcome == 'success' && steps.original.outcome != 'skipped' }}
@@ -122,7 +122,7 @@ jobs:
             ${{ runner.temp }}/d409-debugger-evidence-*/
             ${{ runner.temp }}/d409-heap-probe/
             ${{ runner.temp }}/d4-d409-heap-probe-original-*/
-            ${{ runner.temp }}/d409-heap-probe-debugger-evidence-*/
+            ${{ runner.temp }}/d409-debugger-evidence-heap-probe-*/
             ${{ runner.temp }}/d4-legacy-drag-diag-pageheap-*/
             ${{ runner.temp }}/d409-scope.json
           include-hidden-files: true
