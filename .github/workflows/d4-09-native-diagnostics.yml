@@ -92,6 +92,37 @@ jobs:
           "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
           "$env:RUNNER_TEMP/d4-d409-heap-probe-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT/native-regression.json"
           "$env:RUNNER_TEMP/d409-debugger-evidence-heap-probe-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+      - name: Prepare a mouse-message Back control from the frozen drag test
+        id: mouse_heap_probe_source
+        if: ${{ !cancelled() && steps.heap_probe_diagnostic.outcome == 'success' }}
+        run: node tests/d4-09/windows/prepare-heap-probe.mjs "$env:RUNNER_TEMP/d409-mouse-back-probe" --mouse-back-messages
+      - name: Build the mouse-message diagnostic executable with matching PDB
+        id: mouse_heap_probe_product
+        if: ${{ !cancelled() && steps.mouse_heap_probe_source.outcome == 'success' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:GX_D409_HEAP_PROBE_SOURCE = "$env:RUNNER_TEMP/d409-mouse-back-probe/drag-test.c"
+          node scripts/build-windows.mjs "$env:RUNNER_TEMP/d409-mouse-back-probe/MyTodo-D408-Candidate.exe" --d408-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d409-mouse-back-probe/build.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Nine unchanged suites on the mouse-message diagnostic executable
+        id: mouse_heap_probe_original
+        if: ${{ !cancelled() && steps.mouse_heap_probe_product.outcome == 'success' }}
+        continue-on-error: true
+        run: node scripts/d4-04-native-regression.mjs "$env:RUNNER_TEMP/d409-mouse-back-probe/MyTodo-D408-Candidate.exe" "$env:RUNNER_TEMP/d4-d409-mouse-back-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+      - name: Twenty fixed mouse-message Back executions with heap checkpoints
+        id: mouse_heap_probe_diagnostic
+        if: ${{ !cancelled() && steps.mouse_heap_probe_product.outcome == 'success' && steps.mouse_heap_probe_original.outcome == 'success' && steps.observer.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          D409_HEAP_TRACE: '1'
+        run: >-
+          node tests/d4-09/windows/run-debugger.mjs
+          "$env:RUNNER_TEMP/d409-mouse-back-probe/MyTodo-D408-Candidate.exe"
+          "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
+          "$env:RUNNER_TEMP/d4-d409-mouse-back-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT/native-regression.json"
+          "$env:RUNNER_TEMP/d409-debugger-evidence-heap-probe-mouse-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Five fixed Full PageHeap drags with exact configuration restoration
         id: pageheap
         if: ${{ !cancelled() && steps.product.outcome == 'success' && steps.original.outcome != 'skipped' }}
@@ -122,7 +153,9 @@ jobs:
             ${{ runner.temp }}/d409-debugger-evidence-*/
             ${{ runner.temp }}/d409-heap-probe/
             ${{ runner.temp }}/d4-d409-heap-probe-original-*/
+            ${{ runner.temp }}/d4-d409-mouse-back-original-*/
             ${{ runner.temp }}/d409-debugger-evidence-heap-probe-*/
+            ${{ runner.temp }}/d409-mouse-back-probe/
             ${{ runner.temp }}/d4-legacy-drag-diag-pageheap-*/
             ${{ runner.temp }}/d409-scope.json
           include-hidden-files: true
@@ -131,4 +164,4 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          if ('${{ steps.product.outcome }}' -ne 'success' -or '${{ steps.observer.outcome }}' -ne 'success' -or '${{ steps.original.outcome }}' -ne 'success' -or '${{ steps.diagnostic.outcome }}' -ne 'success' -or '${{ steps.heap_probe_source.outcome }}' -ne 'success' -or '${{ steps.heap_probe_product.outcome }}' -ne 'success' -or '${{ steps.heap_probe_original.outcome }}' -ne 'success' -or '${{ steps.heap_probe_diagnostic.outcome }}' -ne 'success' -or '${{ steps.pageheap.outcome }}' -ne 'success') { throw 'Native original regression or supplementary exception/PageHeap diagnostics did not pass; retain all original evidence.' }
+          if ('${{ steps.product.outcome }}' -ne 'success' -or '${{ steps.observer.outcome }}' -ne 'success' -or '${{ steps.original.outcome }}' -ne 'success' -or '${{ steps.diagnostic.outcome }}' -ne 'success' -or '${{ steps.heap_probe_source.outcome }}' -ne 'success' -or '${{ steps.heap_probe_product.outcome }}' -ne 'success' -or '${{ steps.heap_probe_original.outcome }}' -ne 'success' -or '${{ steps.heap_probe_diagnostic.outcome }}' -ne 'success' -or '${{ steps.mouse_heap_probe_source.outcome }}' -ne 'success' -or '${{ steps.mouse_heap_probe_product.outcome }}' -ne 'success' -or '${{ steps.mouse_heap_probe_original.outcome }}' -ne 'success' -or '${{ steps.mouse_heap_probe_diagnostic.outcome }}' -ne 'success' -or '${{ steps.pageheap.outcome }}' -ne 'success') { throw 'Native original regression or supplementary exception/PageHeap diagnostics did not pass; retain all original evidence.' }

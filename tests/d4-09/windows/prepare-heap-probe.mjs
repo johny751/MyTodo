@@ -8,7 +8,10 @@ import {createHash} from 'node:crypto';
 
 const e = process.env;
 const root = process.cwd();
-const output = path.resolve(process.argv[2] || '');
+const args = process.argv.slice(2);
+const mouseBackMessages = args.includes('--mouse-back-messages');
+const outputArgument = args.find(argument => argument !== '--mouse-back-messages') || '';
+const output = path.resolve(outputArgument);
 const expectedSourceHash = 'efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -65,8 +68,10 @@ replaceOnce(
 );
 replaceOnce(
   'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);verify(app.editor',
-  'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);d409_heap_probe("after-child-back");verify(app.editor',
-  'child Back boundary'
+  mouseBackMessages
+    ? 'if(app.editor){HWND back=GetDlgItem(app.editor->hwnd,550);RECT rect;GetClientRect(back,&rect);LPARAM point=MAKELPARAM(rect.right/2,rect.bottom/2);SendMessageW(back,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(back,WM_LBUTTONUP,0,point);}d409_heap_probe("after-child-back");verify(app.editor'
+    : 'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);d409_heap_probe("after-child-back");verify(app.editor',
+  mouseBackMessages ? 'child Back mouse-message route' : 'child Back BM_CLICK route'
 );
 replaceOnce(
   'ui_open(child,0,0,0);if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);verify(!app.editor',
@@ -155,6 +160,7 @@ const receipt = {
   productLogicModified: false,
   environmentGate: 'D409_HEAP_TRACE=1',
   guiProbeArming: 'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1',
+  backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP' : 'BM_CLICK',
   failFastExitCode: '0xD4090001',
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',

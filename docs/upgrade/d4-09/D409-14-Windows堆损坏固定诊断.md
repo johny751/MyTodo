@@ -31,3 +31,14 @@ D403 原始 UI 回归为 57/58。唯一失败 `android-touch-subtask-order-immed
 诊断只从 `%ProgramFiles(x86)%\Windows Kits\10|11\Debuggers\x64\gflags.exe` 查找 64 位 GFlags，不采用 PATH 中的同名程序；记录工具可用性、版本、文件 SHA-256、每次 `gflags /p /query` 原始输出，以及 IFEO 中该 EXE 子键是否存在、全部值类型/内容和子键名。每个 GFlags 子进程有界等待，stdout/stderr 读取也有期限，超时、残留进程或不完整输出均保留为失败证据。仅对 `MyTodo-D408-Candidate.exe` 这一个映像名请求 `/p /enable ... /full`。启用后同时保留 GFlags 查询与 IFEO 快照，并检查 Full PageHeap 的页堆标志后才运行拖动。GFlags 不存在或启用状态不能核实时，写出 unavailable/failure 回执，不下载或安装工具，也不把未启用的执行记录成 PageHeap 结果。
 
 五次进程结束后，脚本对该映像键请求 disable，再按前置快照逐值恢复，复核键存在性、值类型/数据、子键名和 GFlags 查询结果。恢复同时比较 IFEO 键存在性、子键名和值类型/内容，并要求恢复后的 GFlags 查询 stdout/stderr SHA-256 与原始查询一致。清理失败会使诊断失败并保留恢复前后证据。此仪器仍只提供特定构建、固定次数和合成场景的观测；真实违规位置、历史故障根因和产品验收结论以新 SHA 的原始转储、运行回执及完整回归为准。
+## 2026-11-30 — 8235142 Back 边界读回
+
+诊断 46447386123/a1 的官方 artifact 15394155214 已核验 SHA-256 66153116662e3e922b102c803a2faf1b303b9b5683375a0627a1fa1bae8ce004 与 ZIP CRC。原始候选可执行文件的匹配 PDB 20/20，九套原生回归通过，固定拖动 20 次中 10 次完整通过、10 次以 0xC0000374 退出。
+
+临时堆检查点可执行文件和 PDB 与本轮回执匹配，原测试文件 SHA-256 efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b。20 次中 9 次以 0xC0000374 退出，10 次完成 101 项，1 次以 0xC0000005 退出。所有已记录的 CRT HeapValidate 检查点均为 valid，没有捕获到首次损坏检查点。九次堆异常分别发生在 83、87 或 92 项输出后，包含父子返回之后和后续界面动作阶段，因此该探针没有证明 ui_back 是堆覆盖写入点。
+
+第 20 次访问冲突在 back-after-command-handler 检查有效之后、after-child-back 检查之前发生。事件记录把指令地址映射到 user32.dll+0x165fd。该次访问冲突发生时测试 BM_CLICK 尚未返回，现有观测尚不能解释其他九次 0xC0000374。同一 SHA 的临时 Full PageHeap 检查因托管 runner 未找到 GFlags 而未执行，WER 注册表配置恢复回执通过。
+
+独立读回：evidence-readbacks/D409-8235142-46447386123-heap-probe-readback.json。
+
+下一轮仅在 RUNNER_TEMP 改写冻结测试副本中 Back 的输入调用，使用同步 WM_LBUTTONDOWN/WM_LBUTTONUP 消息替代 BM_CLICK，保留产品 GUI、详情逻辑与原始测试文件字节。两组仍使用独立回执、匹配 PDB、九套件回归与固定 20 次异常观测。该差异实验用于判断按钮触发路径的影响，不预设其会修复堆损坏。
