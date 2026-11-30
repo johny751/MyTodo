@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 11224,
-      "sha256": "bf81f44393202bddf33d8b3e3befba1481633d89f4f0f72eb7aef85a07f5ce72",
+      "bytes": 13173,
+      "sha256": "20edc1e1627838077be8248cc174a5bc51179edd781eb3f9b18f7898599caf96",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -597,8 +597,8 @@
     },
     {
       "path": "tests/d4-09/windows/windows-asan-drag.mjs",
-      "bytes": 20770,
-      "sha256": "f6cd65100afbe02a5fa15b2fc151ed9a7ebab31d7d49dc257fc532d411da93d4",
+      "bytes": 20841,
+      "sha256": "11707b422f75988683d8f3940b0231f671c19c1f704e550fafbac8b9df77a075",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

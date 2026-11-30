@@ -39,6 +39,7 @@ const builderHash = await hash(builderFile);
 // A changed standard builder invalidates this mirrored input/flag contract; review, never auto-adapt.
 need(builderHash === '47699407923aa95cf5eae442c018cd81a619d3cad36a66df337f4b65139a47bb', 'Reviewed Windows builder source hash required before diagnostics');
 const originalExeHash = await hash(originalExe), originalReportRaw = await fs.readFile(originalReportPath), original = JSON.parse(originalReportRaw);
+const fixedIterations = 20;
 need(original.schema === 1 && original.suite === 'D4-04 native candidate' && original.productionAdmission === false && original.executedOn === 'GitHub Actions windows runner', 'Original isolated nine-suite schema required');
 need(original.sourceSha === env.GITHUB_SHA && String(original.runId) === env.GITHUB_RUN_ID && String(original.runAttempt) === env.GITHUB_RUN_ATTEMPT, 'Original report source/run/attempt mismatch');
 need(original.executable?.sha256 === originalExeHash && original.executable?.name === path.basename(originalExe), 'Original executable/report binding');
@@ -56,12 +57,12 @@ const receipt = {schemaVersion: 1, kind: 'instrumented-asan-legacy-drag-diagnost
   script: {path: fileURLToPath(import.meta.url), sha256: await hash(fileURLToPath(import.meta.url))},
   standardBuilder: {path: 'scripts/build-windows.mjs', sha256: builderHash},
   original: {executable: {path: originalExe, sha256: originalExeHash}, report: {path: originalReportPath, sha256: sha(originalReportRaw), passed: original.passed}, legacyDrag: original.suites.find(s => s.id === 'legacy-drag')},
-  fixedIterations: 3, processTimeoutMs: 180000, originalFailureResolved: false, replacesOriginalSuites: false,
+  fixedIterations, processTimeoutMs: 180000, originalFailureResolved: false, replacesOriginalSuites: false,
   productionAdmission: false, standardExecutableModified: false, registryChanged: false, downloads: false,
   environmentOverrides: {}, inputs: [], tools: [], commands: [], iterations: [], errors: [],
   limitations: ['Instrumented allocation/timing/layout differs from the standard EXE; do not treat it as the same binary.',
     'An ASan memory error is diagnostic evidence, not a passing regression; no report does not prove no defect.',
-    'Fixed three runs, no retry-until-green; no suppression or continue-on-error.',
+    'Fixed twenty runs, no retry-until-green; no suppression or continue-on-error.',
     'Source/PDB may permit allocation/free/use stacks; symbols or ASan dump availability are not guaranteed.',
     'Existing original suites and their failures remain authoritative; no production or owner acceptance.']};
 await write('diagnostic-manifest.json', receipt);
@@ -150,7 +151,7 @@ try {
   receipt.runtimeOptions = {ASAN_OPTIONS: runEnv.ASAN_OPTIONS, symbolizerDiscovery: 'Installed official symbolizer directory prepended to child PATH', ASAN_SAVE_DUMPS: 'Separate absolute iteration/asan.dmp, only on each diagnostic process'};
   const bare = await command('isolated-entry-guard', exe, ['--inspect'], root, runEnv, 30000, false);
   need(bare.exitCode === 64 && !bare.timedOut && bare.outputComplete && bare.signal === null, 'Instrumented bare-executable isolation guard failed');
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= receipt.fixedIterations; i++) {
     need(await hash(exe) === receipt.diagnosticExecutable.sha256, 'Instrumented EXE changed');
     const name = 'iteration-' + String(i).padStart(2, '0');
     const data = path.join(output, name + '-synthetic-data'), render = path.join(output, name + '-render');
@@ -177,9 +178,9 @@ finally {
     for (const input of receipt.inputs) need(await hash(path.join(root, input.path)) === input.sha256, 'Source bytes changed: ' + input.path);
   } catch (error) { receipt.errors.push(String(error)); }
   receipt.completedAtUtc = new Date().toISOString(); receipt.completedIterations = receipt.iterations.length;
-  receipt.diagnosticObservedClean = !receipt.errors.length && receipt.iterations.length === 3 && receipt.iterations.every(x => x.observedClean);
+  receipt.diagnosticObservedClean = !receipt.errors.length && receipt.iterations.length === receipt.fixedIterations && receipt.iterations.every(x => x.observedClean);
   receipt.originalFailureResolved = false; receipt.replacesOriginalSuites = false;
-  receipt.status = receipt.errors.length ? 'incomplete-or-infrastructure-failure' : receipt.diagnosticObservedClean ? 'three-instrumented-observations-clean' : 'diagnostic-finding-or-process-failure';
+  receipt.status = receipt.errors.length ? 'incomplete-or-infrastructure-failure' : receipt.diagnosticObservedClean ? 'twenty-instrumented-observations-clean' : 'diagnostic-finding-or-process-failure';
   await write('diagnostic-manifest.json', receipt);
   const lines = [];
   async function inventory(dir) { for (const item of await fs.readdir(dir, {withFileTypes: true})) { const file = path.join(dir, item.name); need(!item.isSymbolicLink(), 'Unexpected diagnostic link'); if (item.isDirectory()) await inventory(file); else if (item.name !== 'SHA256SUMS.txt') lines.push((await hash(file)) + '  ' + path.relative(output, file).replaceAll('\\','/')); } }

@@ -73,3 +73,11 @@ D404 与 D409 的固定 ASan 步骤均在构建前被来源哈希门禁拒绝，
 固定检查点组的 20 次已记录 `HeapValidate` 结果均为 valid。逐断言组所有已记录检查也为 valid；其中两次异常发生在 Back 探针启用前，其余失败运行到达的最后检查点仍为 valid。当前证据缩小了故障观察窗口，但没有定位最初的堆写坏位置，产品堆损坏问题仍未关闭。独立读回报告 `evidence-readbacks/D409-c9c3cf4-46459577847-heap-probe-readback.json` 保存了四组逐轮结果、报告和事件日志 SHA-256。
 
 Full PageHeap 因 hosted runner 缺少 GFlags 而 unavailable，未下载或安装工具。WER LocalDumps 注册表恢复回执为 restored，errors 为空。
+
+## 2026-12-01 — D409 高频堆检查读回与 ASan 扩测
+
+提交 `c9c3cf498124143d23e18b16508c5c841df470cc` 的官方诊断 artifact `15399651804` 已通过官方 SHA-256 和 ZIP CRC 核验。四种构建各固定执行 20 次，PDB 均匹配 20/20，冻结 `windows/drag-test.c` 字节与基线一致，产品源码插桩标记均为 false。原始拖动 8/20 完成、12/20 以 `0xC0000374` 退出；固定 Back 检查点组 8/20 完成、10/20 堆损坏、2/20 访问冲突；同步鼠标消息加 Back 检查点组 11/20 完成、9/20 堆损坏；Back 后逐断言检查组 13/20 完成、7/20 堆损坏。各组所有已记录的 `HeapValidate` 结果均有效，没有捕获首次无效检查点。此轮缩短了异常检测窗口，但没有定位最初破坏堆的写入。
+
+`fd8b2f6aa5ad26fa6d4e7b54f290fcd51659680a` 的 Candidate `46472141609/a1` 已完成并失败，唯一失败 job 为 Windows 原生回归。D404 原九套件中 8/9 通过，`legacy-drag` 在第 85 项后以 `0xC0000005` 退出；独立补充拖动 4/5 完整通过，1/5 在同一父子返回断言后发生访问冲突。D409 原九套件 9/9、补充拖动 5/5 完整通过。D404 与 D409 ASan 各固定 3 次、各 3/3 完成 101 项且没有 sanitizer 报告。Android、Web、D409 UI、Design 与冻结 C0 job 均成功，C0 `46472141643/a1` 和 Design `46472141941/a1` 官方结论为 success。ASan 观测与 D404 原始失败仍分别记录，历史失败未解决。
+
+下一轮只把 hosted-only ASan 拖动诊断的固定次数从 3 增至 20，覆盖 D404、D409 两种隔离构建。每轮继续使用全新合成数据与渲染目录，保留完整 stdout/stderr、转储及哈希，不重试失败项。此调整用于提高捕获 sanitizer 报告的机会，不改变产品源码、标准构建、原九套件或生产准入状态。托管 runner 未安装 GFlags，Full PageHeap 仍 unavailable；WER 注册表恢复回执保持逐轮核验。
