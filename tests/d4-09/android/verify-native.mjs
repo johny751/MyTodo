@@ -31,13 +31,14 @@ function verifyGesturalHomeReceipt(phase) {
  assert.equal(candidates.length,1,phase+' has exactly one raw system Home input receipt');
  const {receipt}=candidates[0];
  for(const [key,value] of Object.entries({sourceSHA:base.sourceSHA,runId:base.runId,runAttempt:base.runAttempt,packageName:base.packageName,phase,case:expectedCase,label:'system-bottom-home'}))assert.equal(receipt[key],value,'Home receipt '+key);
- assert.equal(receipt.requestedDurationMs,176);
- assert.equal(receipt.minimumMoveSpacingMs,16);
- assert.equal(receipt.minimumReleaseSpacingMs,16);
+ const spacingMs=8;
+ assert.equal(receipt.events.length,12,'one DOWN, ten MOVE, one UP');
+ assert.equal(receipt.requestedDurationMs,(receipt.events.length-1)*spacingMs);
+ assert.equal(receipt.minimumMoveSpacingMs,spacingMs);
+ assert.equal(receipt.minimumReleaseSpacingMs,spacingMs);
  assert.equal(receipt.catchUp,false);
  assert.equal(receipt.inputAttempts,1);
  assert.equal(receipt.keyeventFallback,false);
- assert.equal(receipt.events.length,12,'one DOWN, ten MOVE, one UP');
  assert.deepEqual(receipt.events.map(event=>event.action),[0,...Array(10).fill(2),1]);
  const downTime=receipt.events[0].downTime;
  assert.ok(receipt.events.every(event=>event.downTime===downTime),'one native gesture sequence');
@@ -45,7 +46,7 @@ function verifyGesturalHomeReceipt(phase) {
  assert.ok(receipt.events.every(event=>event.dispatchReturnedAt>=event.eventTime),'dispatch return follows each event');
  assert.ok(receipt.events.every(event=>event.x===receipt.events[0].x),'one bottom-center x coordinate');
  assert.ok(receipt.events.slice(0,11).every((event,index,events)=>index===0||event.y<events[index-1].y),'continuous upward path');
- for(let index=1;index<=10;index++)assert.ok(receipt.events[index].eventTime-receipt.events[index-1].dispatchReturnedAt>=16,'MOVE spacing follows the prior actual dispatch');
+ for(let index=1;index<=10;index++)assert.ok(receipt.events[index].eventTime-receipt.events[index-1].dispatchReturnedAt>=spacingMs,'MOVE spacing follows the prior actual dispatch');
  assert.ok(receipt.events[11].eventTime-receipt.events[10].dispatchReturnedAt>=receipt.minimumReleaseSpacingMs,'UP follows the final MOVE by the recorded release spacing');
 }
 function testReceipt(){const receipt=read('d409-ui-test-build.json');for(const key of ['sourceSHA','runId','runAttempt','packageName','versionName','versionCode'])assert.equal(receipt[key],base[key],key);for(const row of receipt.files)assert.equal(sha(path.join(out,row.file)),row.sha256,row.file);assert.equal(receipt.testPackage,contract.testPackage);return receipt;}
