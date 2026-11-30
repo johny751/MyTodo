@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 10140,
-      "sha256": "3d72cdd061a3405eb74226f5f0e1724d41438fb61fc9d4bc7c2ba420e503eb3c",
+      "bytes": 10281,
+      "sha256": "9d4f3365bda8e8fce368d223bc8eea3d0e6eaf52336b6cf723abd33b70333444",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {

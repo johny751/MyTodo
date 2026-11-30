@@ -94,7 +94,7 @@ jobs:
           "$env:RUNNER_TEMP/d409-debugger-evidence-heap-probe-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Prepare a mouse-message Back control from the frozen drag test
         id: mouse_heap_probe_source
-        if: ${{ !cancelled() && steps.heap_probe_diagnostic.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.heap_probe_diagnostic.conclusion == 'success' && steps.heap_probe_product.outcome == 'success' && steps.heap_probe_original.outcome == 'success' && steps.observer.outcome == 'success' }}
         run: node tests/d4-09/windows/prepare-heap-probe.mjs "$env:RUNNER_TEMP/d409-mouse-back-probe" --mouse-back-messages
       - name: Build the mouse-message diagnostic executable with matching PDB
         id: mouse_heap_probe_product
