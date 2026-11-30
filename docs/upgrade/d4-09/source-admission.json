@@ -393,8 +393,8 @@
     },
     {
       "path": "tests/d4-09/android/native/D409UiInstrumentation.java",
-      "bytes": 30058,
-      "sha256": "a4fd22fd3790ad2e5c015d27a724b9cc7be1162abc56b9907341f5e82e8fde1f",
+      "bytes": 30060,
+      "sha256": "81d2b6607a2497d7a517b8affac57bbe5a04808ca8e60157f5358e2429e956e3",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

@@ -197,7 +197,7 @@ public final class D409UiInstrumentation extends Instrumentation {
                     && row.getBoolean("imeVisible") && row.getBoolean("inputActive") && row.getBoolean("acceptingText"));
             long now = SystemClock.uptimeMillis(); sendKeyDownUpSync(KeyEvent.KEYCODE_MOVE_END);
             keys.put(new JSONObject().put("key", "MOVE_END").put("startedAt", now).put("returnedAt", SystemClock.uptimeMillis()));
-            awaitInput(field, observations, "cursor-at-end", 5000, 0, row ->
+            awaitInput(field, observations, "cursor-at-end", 5000, 150, row ->
                 row.getBoolean("focused") && row.getInt("selectionStart") == row.getString("text").length()
                     && row.getInt("selectionEnd") == row.getString("text").length());
             int charactersToDelete = inputObservation(field).getString("text").length();
