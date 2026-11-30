@@ -304,6 +304,8 @@ jobs:
         run: |
           node tests/d4-ui/build-demo.mjs "$RUNNER_TEMP/d4-service-ui-$GITHUB_RUN_ID"
           node tests/d4-09/legacy-android-build.mjs d405 "$RUNNER_TEMP/d4-service-ui-$GITHUB_RUN_ID/mytodo-d4-01-demo.html" "$RUNNER_TEMP/d405-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Verify D409 test adapter and APK identity before emulator execution
+        run: node tests/d4-09/android/verify-d405-adapter.mjs "$RUNNER_TEMP/d405-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - name: Prepare official Ubuntu emulator host dependency
         run: |
           if ! ldconfig -p | grep -q 'libpulse.so.0'; then
@@ -577,8 +579,8 @@ jobs:
       - name: Build candidate UI and existing V2 service composition
         id: build
         run: node tests/d4-08/web-build.mjs "$RUNNER_TEMP/d4-08-service-app"
-      - name: Unchanged original 164-case browser suite on the composed HTML
-        run: node tests/d4-08/web-legacy-run.mjs "$RUNNER_TEMP/d4-08-service-app"
+      - name: Run unchanged 164-case browser suite with one evidence-gated startup retry
+        run: node tests/d4-09/web/legacy-run.mjs "$RUNNER_TEMP/d4-08-service-app"
       - name: Independent 21-case restored feature suite
         if: ${{ always() && steps.build.outcome == 'success' }}
         run: node tests/d4-08/web-run.mjs "$RUNNER_TEMP/d4-08-service-app/mytodo-d4-01-demo.html" "$RUNNER_TEMP/d4-08-service-features"
@@ -629,4 +631,5 @@ jobs:
             ${{ runner.temp }}/d409-web-service/*.txt
             ${{ runner.temp }}/d409-web-service/screenshots/
             ${{ runner.temp }}/d409-web-service/snapshots/
+            ${{ runner.temp }}/d4-legacy-retry-${{ github.run_id }}-${{ github.run_attempt }}-*/
           if-no-files-found: error
