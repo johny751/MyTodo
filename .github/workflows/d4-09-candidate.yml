@@ -213,14 +213,18 @@ jobs:
           node-version: '24'
       - name: Verify admitted source before native build
         run: node tests/d4-09/scope.mjs
+      - name: Prepare hosted adapter for deferred detail-button commands
+        run: node tests/d4-09/windows/prepare-drag-test.mjs d404 "$env:RUNNER_TEMP/d409-drag-test-d404-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Build actual candidate Win32 executable with isolated entry guard
         id: d404build
         shell: pwsh
+        env:
+          GX_D409_DRAG_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d404-${{ github.run_id }}-${{ github.run_attempt }}/drag-test.c
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d4-04-build" | Out-Null
           node scripts/build-windows.mjs "$env:RUNNER_TEMP/d4-04-build/MyTodo-Native-Candidate.exe" --d404-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d4-04-build/build.log"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Actual Win32 controls and unchanged mature native regressions
+      - name: Win32 regression with frozen assertions and hosted detail-command adapter
         shell: pwsh
         run: |
           $exe = "$env:RUNNER_TEMP/d4-04-build/MyTodo-Native-Candidate.exe"
@@ -265,6 +269,7 @@ jobs:
           path: |
             ${{ runner.temp }}/d4-04-build/
             ${{ runner.temp }}/d4-04-evidence/
+            ${{ runner.temp }}/d409-drag-test-d404-${{ github.run_id }}-${{ github.run_attempt }}/
           include-hidden-files: true
           if-no-files-found: error
       - name: Twenty fixed MSVC AddressSanitizer drag runs for D404
@@ -351,13 +356,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Prepare hosted adapter for deferred detail-button commands
+        run: node tests/d4-09/windows/prepare-drag-test.mjs d409 "$env:RUNNER_TEMP/d409-drag-test-d409-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Build actual D409 UI in the preserved Win32 candidate container
         id: nativebuild
+        env:
+          GX_D409_DRAG_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/drag-test.c
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d4-08-build" | Out-Null
           node scripts/build-windows.mjs "$env:RUNNER_TEMP/d4-08-build/MyTodo-D408-Candidate.exe" --d408-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d4-08-build/build.log"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Unchanged nine-suite legacy regression on the actual D408 executable
+      - name: Nine legacy suites with frozen assertions and hosted detail-command adapter
         id: retained
         run: |
           $exe = "$env:RUNNER_TEMP/d4-08-build/MyTodo-D408-Candidate.exe"
@@ -465,6 +474,7 @@ jobs:
             ${{ runner.temp }}/d4-09-ui-144/
             ${{ runner.temp }}/d4-09-timer-history-96/
             ${{ runner.temp }}/d4-09-timer-history-144/
+            ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/
           include-hidden-files: true
           if-no-files-found: error
       - name: Twenty fixed MSVC AddressSanitizer drag runs for D409

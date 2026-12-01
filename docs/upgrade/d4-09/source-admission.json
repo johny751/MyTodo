@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 33315,
-      "sha256": "d308a006762e48aed52bbc9fab073b22f89397392d8c9a294a9717d6285ed715",
+      "bytes": 34266,
+      "sha256": "0b1b8134f164868e1f21b1f46403a96a3df6c5799172ef7204e13abf1ba92ac6",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -161,6 +161,12 @@
       "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
       "bytes": 9414,
       "sha256": "0915df20630851da50a55495fe009fe169c71817b0903e426a9a2b770c4603d2",
+      "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
+    },
+    {
+      "path": "docs/upgrade/d4-09/D409-16-Windows崩溃栈与异步详情命令.md",
+      "bytes": 2348,
+      "sha256": "ec898a6849b2fb4ffffe7dd3ccc04cfffd548eab81429592d8add21722af5dad",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -357,8 +363,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 11922,
-      "sha256": "61ac9af0f76d8761d4a0aaff3cce559ef5bbfa93ae059870da83177bc215ff3f",
+      "bytes": 15539,
+      "sha256": "da91b423f0cb8c81e599de3b938a3da7c78c131d0ab8eab5f1ad0b743c8f6ca6",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -531,8 +537,8 @@
     },
     {
       "path": "tests/d4-09/windows/launcher-observation.mjs",
-      "bytes": 14143,
-      "sha256": "26d99790daaa8ba2bf27eaa03d2b7be7ce652fd093ea6648ee1a24990d565442",
+      "bytes": 14214,
+      "sha256": "f76b365ca6dde3200bfd312f226cf3402e90ec8e1f789877381a7fc5725081f6",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -578,9 +584,15 @@
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
+      "path": "tests/d4-09/windows/prepare-drag-test.mjs",
+      "bytes": 4813,
+      "sha256": "1e67507903ace2876194a328bd86f0921e74d586ba7c4c4f995ec3983a223043",
+      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 15500,
-      "sha256": "c298b1002ce0950463575b77d7ce399f5d49239849e91077efad81d5beef59fd",
+      "bytes": 16229,
+      "sha256": "b9880904ec4adac0dc3b31292ae02105a3c004e4e8dcf63186544bc405392322",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -603,8 +615,8 @@
     },
     {
       "path": "tests/d4-09/windows/windows-asan-drag.mjs",
-      "bytes": 20841,
-      "sha256": "447e46e08853d74c1b532db3bded24da61baac2510e55f2865d6dee1b26147b4",
+      "bytes": 24454,
+      "sha256": "9199d51b538c72d6a7c02905ddc681271885f3c8271565d0694bd02142c9e374",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -663,8 +675,8 @@
     },
     {
       "path": "windows/detail.c",
-      "bytes": 51431,
-      "sha256": "aeede529de3c21fe6351a1fdad957771877c1c784a42be110d3e1156fdb1681b",
+      "bytes": 51951,
+      "sha256": "8eca0d628bc9222cee0697f51bb48df0b241fd7d10a149a4225d9ce6d4044933",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
     },
     {
@@ -681,8 +693,8 @@
     },
     {
       "path": "windows/ui.h",
-      "bytes": 6363,
-      "sha256": "10d4665f9e004ed03a05ea8da1b7edf118d2e1c1170aeb17e0b8fdfac577c637",
+      "bytes": 6445,
+      "sha256": "7144043fe4522673239addd3ec79b3fa6e2cc6aab81f9cb2b21f18b4d0bef3aa",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
     }
   ],

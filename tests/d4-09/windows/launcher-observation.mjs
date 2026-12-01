@@ -25,8 +25,8 @@ requireValue(process.argv.length===3,'Pass the exact verified package output dir
 const temp=await fs.realpath(env.RUNNER_TEMP);
 const realPackage=await fs.realpath(packageDirectory);
 requireValue(realPackage===packageDirectory&&path.dirname(packageDirectory)===temp&&
-  path.basename(packageDirectory)===`d4-ui-${env.GITHUB_RUN_ID}`,
-  'Package output must be the exact fresh d4-ui RUNNER_TEMP directory');
+  [`d4-ui-${env.GITHUB_RUN_ID}`,`d4-ui-${env.GITHUB_RUN_ID}-retry`].includes(path.basename(packageDirectory)),
+  'Package output must be the exact fresh d4-ui run directory or its preserved retry directory');
 const runnerBytes=await fs.readFile(baselineRunner);
 requireValue(hash(runnerBytes)===expectedRunnerSha256,'Frozen Windows launcher runner differs from the accepted baseline bytes');
 

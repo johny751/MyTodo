@@ -67,9 +67,15 @@ function replaceOnce(needle, replacement, label) {
 
 replaceOnce(
   `#include "ui.h"${newline}`,
-  `#include "ui.h"${newline}${memoryProbeHeader}${newline}${memoryProbeSetup}${newline}static int d409HeapProbeActive;static void d409_heap_probe(const char*stage);${newline}`,
+  `#include "ui.h"${newline}${memoryProbeHeader}${newline}${memoryProbeSetup}${newline}static int d409HeapProbeActive;static void d409_heap_probe(const char*stage);static void d409_pump_detail_commands(void){MSG message;while(PeekMessageW(&message,NULL,GX_DETAIL_COMMAND,GX_DETAIL_COMMAND,PM_REMOVE))DispatchMessageW(&message);}${newline}`,
   'CRT heap declaration and probe forward declaration'
 );
+for (const [needle, label, expectedCount] of [
+  ['SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);', 'deferred detail Close command', 2]
+]) {
+  assert.equal(adapted.split(needle).length - 1, expectedCount, `Expected ${expectedCount} frozen regression call sites for ${label}`);
+  adapted = adapted.replaceAll(needle, `${needle}d409_pump_detail_commands();`);
+}
 if (probeEveryVerify) {
   replaceOnce(
     'static void verify(int ok,const char*name){checks++;printf("%s %s\\n",ok?"PASS":"FAIL",name);if(!ok){failures++;printf("ERROR %s\\n",app.db.error);}}',
@@ -95,15 +101,15 @@ replaceOnce(
 replaceOnce(
   'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);verify(app.editor',
   mouseBackMessages
-    ? 'if(app.editor){HWND back=GetDlgItem(app.editor->hwnd,550);RECT rect;GetClientRect(back,&rect);LPARAM point=MAKELPARAM(rect.right/2,rect.bottom/2);SendMessageW(back,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(back,WM_LBUTTONUP,0,point);}d409_heap_probe("after-child-back");verify(app.editor'
+    ? 'if(app.editor){HWND back=GetDlgItem(app.editor->hwnd,550);RECT rect;GetClientRect(back,&rect);LPARAM point=MAKELPARAM(rect.right/2,rect.bottom/2);SendMessageW(back,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(back,WM_LBUTTONUP,0,point);}d409_pump_detail_commands();d409_heap_probe("after-child-back");verify(app.editor'
     : directBackCall
-      ? 'if(app.editor&&detail_save(0))ui_back();d409_heap_probe("after-child-back");verify(app.editor'
-    : 'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);d409_heap_probe("after-child-back");verify(app.editor',
+      ? 'if(app.editor&&detail_save(0))ui_back();d409_pump_detail_commands();d409_heap_probe("after-child-back");verify(app.editor'
+    : 'if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,550),BM_CLICK,0,0);d409_pump_detail_commands();d409_heap_probe("after-child-back");verify(app.editor',
   mouseBackMessages ? 'child Back mouse-message route' : directBackCall ? 'child Back direct-call route' : 'child Back BM_CLICK route'
 );
 replaceOnce(
-  'ui_open(child,0,0,0);if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);verify(!app.editor',
-  'ui_open(child,0,0,0);d409_heap_probe("after-child-reopen");if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);d409_heap_probe("after-child-close");verify(!app.editor',
+  'ui_open(child,0,0,0);if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);d409_pump_detail_commands();verify(!app.editor',
+  'ui_open(child,0,0,0);d409_heap_probe("after-child-reopen");if(app.editor)SendMessageW(GetDlgItem(app.editor->hwnd,552),BM_CLICK,0,0);d409_pump_detail_commands();d409_heap_probe("after-child-close");verify(!app.editor',
   'child Close boundary'
 );
 replaceOnce(
@@ -202,6 +208,7 @@ const receipt = {
   guiProbeArming: 'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1',
   backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP'
     : directBackCall ? 'detail_save(0)+ui_back() direct call' : 'BM_CLICK',
+  deferredDetailCommandsPumpedByTestAdapter: true,
   probeFrequency: debugCrtCheckAlways ? 'every CRT allocation/free and every verify after Back fixture arming' : probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
   failFastExitCode: memoryProbeFailureCode,
   checkpoints: [
