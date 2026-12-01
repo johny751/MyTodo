@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$SourceRoot,
     [Parameter(Mandatory)][string]$OriginalEvidenceDirectory,
     [Parameter(Mandatory)][string]$OutputDirectory,
+    [string]$ExternalDebuggerPath,
     [switch]$EnableFullPageHeap
 )
 
@@ -71,6 +72,15 @@ Require ($env:GITHUB_RUN_ID -match '^\d+$' -and $env:GITHUB_RUN_ATTEMPT -match '
 $repo = Full-Existing $SourceRoot
 $runnerTemp = Full-Existing $env:RUNNER_TEMP
 $exe = Full-Existing $ExePath
+$externalDebugger = $null
+if ($EnableFullPageHeap) {
+    Require (-not [string]::IsNullOrWhiteSpace($ExternalDebuggerPath)) 'Full PageHeap diagnostics require the existing matching-symbol external debugger.'
+    $externalDebugger = Full-Existing $ExternalDebuggerPath
+    Require (Is-Within $externalDebugger $runnerTemp) 'The external debugger must be inside RUNNER_TEMP.'
+    Require ([IO.Path]::GetExtension($externalDebugger) -ieq '.exe') 'The external debugger must be the existing Windows executable.'
+    Assert-NoReparse ([IO.Path]::GetDirectoryName($externalDebugger)) $runnerTemp
+    Require (((Get-Item -LiteralPath $externalDebugger).Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) 'The external debugger cannot be a link.'
+}
 $original = Full-Existing $OriginalEvidenceDirectory
 $output = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd('\', '/')
 Require (Is-Within $exe $runnerTemp) 'The original build executable must be inside RUNNER_TEMP.'
@@ -123,7 +133,7 @@ $manifest = [ordered]@{
     startedAtUtc = [DateTime]::UtcNow.ToString('o'); completedAtUtc = $null
     script = @{ path = $PSCommandPath; sha256 = Hash $PSCommandPath }
     executable = @{ path = $exe; bytes = (Get-Item -LiteralPath $exe).Length; sha256 = $actualExeSha; pdb = $pdbInfo; originalPdbAvailable = $null -ne $pdbInfo }
-    pageHeap = [ordered]@{ requested = [bool]$EnableFullPageHeap; status = if (-not $EnableFullPageHeap) { 'not-requested' } else { 'pending' }; method = if (-not $EnableFullPageHeap) { $null } elseif ($null -eq $gflagsPath) { 'registry-direct' } else { 'gflags' }; imageName = $exeName; registryView = 'Registry64'; registryKey = 'HKLM64\' + $pageHeapRegistryPath; gflags = if ($null -eq $gflagsPath) { $null } else { @{ path = $gflagsPath; sha256 = Hash $gflagsPath; fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).FileVersion; productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).ProductVersion } }; originalConfiguration = $null; beforeQuery = $null; enableCommand = $null; enabledConfiguration = $null; enabledQuery = $null; fullPageHeapVerified = $null; disableCommand = $null; disableCommandSucceeded = $null; restoredConfiguration = $null; restoredQuery = $null; restorationVerified = $null; skippedReason = $null }
+    pageHeap = [ordered]@{ requested = [bool]$EnableFullPageHeap; status = if (-not $EnableFullPageHeap) { 'not-requested' } else { 'pending' }; method = if (-not $EnableFullPageHeap) { $null } elseif ($null -eq $gflagsPath) { 'registry-direct' } else { 'gflags' }; imageName = $exeName; registryView = 'Registry64'; registryKey = 'HKLM64\' + $pageHeapRegistryPath; gflags = if ($null -eq $gflagsPath) { $null } else { @{ path = $gflagsPath; sha256 = Hash $gflagsPath; fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).FileVersion; productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($gflagsPath).ProductVersion } }; externalDebugger = $null; originalConfiguration = $null; beforeQuery = $null; enableCommand = $null; enabledConfiguration = $null; enabledQuery = $null; fullPageHeapVerified = $null; disableCommand = $null; disableCommandSucceeded = $null; restoredConfiguration = $null; restoredQuery = $null; restorationVerified = $null; skippedReason = $null }
     originalReport = @{ path = $originalReportPath; sha256 = $originalReportHash; passed = $originalReport.passed; legacyDrag = $originalDrag }
     originalSourceInputs = @('windows/drag-test.c', 'scripts/d4-04-native-regression.mjs', 'scripts/build-windows.mjs' | ForEach-Object { @{ path = $_; sha256 = Hash (Join-Path $repo $_) } })
     processTimeoutMs = $processTimeoutMs; postExitEventWaitMs = $eventWaitMs; requestedIterations = $iterations
@@ -132,7 +142,7 @@ $manifest = [ordered]@{
     limitations = @(
         'Only synthetic, isolated, newly created directories; no real user database or remote synchronization.',
         'The unchanged legacy suite uses programmatic native actions; this is not physical owner acceptance.',
-        'This script does not install a debugger, symbol downloader or product instrumentation.',
+        'This script does not install a debugger or symbol downloader. The optional PageHeap repetition uses the existing Actions-built debugger and matching product PDB.',
         $(if (-not $EnableFullPageHeap) { 'Full PageHeap was not requested by this invocation.' } elseif ($null -eq $gflagsPath) { 'Full PageHeap uses a scoped direct IFEO configuration because GFlags is unavailable; only this executable image key is changed and its exact prior state is restored.' } else { 'Full PageHeap is enabled only for the target executable after its original configuration is recorded.' }),
         'WER LocalDumps and Application events are best effort; a five-second grace period may miss late or disabled reporting.',
         'The original optimized EXE was built without /Zi and /DEBUG. A dump may have addresses/module offsets without source symbols; this script does not claim to resolve a call stack.',
@@ -520,6 +530,87 @@ try {
         $imageKey.Flush()
         Write-Json (Join-Path $output 'registry-active.json') @($valueNames | ForEach-Object { Read-RegistryValue $imageKey $_ })
         for ($number = 1; $number -le $iterations; $number++) { Run-Iteration $number }
+        if ($EnableFullPageHeap) {
+            $debuggerScript = Join-Path $repo 'tests/d4-09/windows/run-debugger.mjs'
+            $debuggerOutput = Join-Path $runnerTemp ('d409-debugger-evidence-pageheap-{0}-{1}' -f $env:GITHUB_RUN_ID, $env:GITHUB_RUN_ATTEMPT)
+            $debuggerReportPath = Join-Path $debuggerOutput 'debugger-report.json'
+            $debuggerLog = Join-Path $output 'external-debugger-wrapper.log'
+            $nodeCommand = Get-Command node -ErrorAction Stop
+            $priorIterations = $env:D409_DEBUGGER_ITERATIONS
+            $priorPageHeap = $env:D409_PAGEHEAP_ACTIVE
+            try {
+                $env:D409_DEBUGGER_ITERATIONS = [string]$iterations
+                $env:D409_PAGEHEAP_ACTIVE = '1'
+                & $nodeCommand.Source $debuggerScript $exe $externalDebugger $originalReportPath $debuggerOutput 2>&1 | Tee-Object -FilePath $debuggerLog
+                $debuggerExitCode = $LASTEXITCODE
+            } finally {
+                if ($null -eq $priorIterations) { Remove-Item Env:D409_DEBUGGER_ITERATIONS -ErrorAction SilentlyContinue } else { $env:D409_DEBUGGER_ITERATIONS = $priorIterations }
+                if ($null -eq $priorPageHeap) { Remove-Item Env:D409_PAGEHEAP_ACTIVE -ErrorAction SilentlyContinue } else { $env:D409_PAGEHEAP_ACTIVE = $priorPageHeap }
+            }
+            Require (Test-Path -LiteralPath $debuggerReportPath -PathType Leaf) 'The external debugger did not preserve its report.'
+            $debuggerReport = Get-Content -LiteralPath $debuggerReportPath -Raw -Encoding utf8 | ConvertFrom-Json
+            $debuggerRows = @($debuggerReport.runResults)
+            $invalidDebugRows = @($debuggerRows | Where-Object { -not $_.integrity -or -not $_.symbolsMatched })
+            $debuggerIntegrity = (
+                $debuggerReport.sourceSha -ceq $head -and
+                [string]$debuggerReport.runId -ceq $env:GITHUB_RUN_ID -and
+                [string]$debuggerReport.runAttempt -ceq $env:GITHUB_RUN_ATTEMPT -and
+                $debuggerReport.pageHeapActive -eq $true -and
+                $debuggerReport.requestedIterations -eq $iterations -and
+                $debuggerReport.executedIterations -eq $iterations -and
+                $debuggerRows.Count -eq $iterations -and
+                $null -eq $debuggerReport.fatalError -and
+                $invalidDebugRows.Count -eq 0
+            )
+            $debuggerSummaries = @(
+                foreach ($row in $debuggerRows) {
+                    $exceptions = @(
+                        foreach ($exception in @($row.exceptions)) {
+                            [ordered]@{ code = $exception.code; firstChance = $exception.firstChance; address = $exception.address }
+                        }
+                    )
+                    $captures = @(
+                        foreach ($capture in @($row.captures)) {
+                            [ordered]@{ capture = $capture.capture; written = $capture.written; win32Error = $capture.win32Error; path = $capture.path }
+                        }
+                    )
+                    $stackFrames = @(
+                        foreach ($frame in @($row.stackFrames)) {
+                            [ordered]@{ capture = $frame.capture; index = $frame.index; pc = $frame.pc; module = $frame.module; rva = $frame.rva; symbol = $frame.symbol; sourceFile = $frame.sourceFile; sourceLine = $frame.sourceLine; pdbUnmatched = $frame.pdbUnmatched }
+                        }
+                    )
+                    $stackEnds = @(
+                        foreach ($stackEnd in @($row.stackEnds)) {
+                            [ordered]@{ capture = $stackEnd.capture; frames = $stackEnd.frames; maximumFrames = $stackEnd.maximumFrames }
+                        }
+                    )
+                    [ordered]@{
+                        iteration = $row.iteration
+                        childExitHex = $row.childExit.childExitHex
+                        observedPass = $row.observedPass
+                        integrity = $row.integrity
+                        symbolsMatched = $row.symbolsMatched
+                        exceptions = $exceptions
+                        captures = $captures
+                        stackFrames = $stackFrames
+                        stackEnds = $stackEnds
+                    }
+                }
+            )
+            $manifest.pageHeap.externalDebugger = [ordered]@{
+                path = $externalDebugger; sha256 = Hash $externalDebugger
+                script = $debuggerScript; scriptSha256 = Hash $debuggerScript
+                outputDirectory = $debuggerOutput; report = $debuggerReportPath
+                reportSha256 = Hash $debuggerReportPath; wrapperLog = [IO.Path]::GetFileName($debuggerLog)
+                wrapperExitCode = $debuggerExitCode; requestedIterations = $debuggerReport.requestedIterations
+                executedIterations = $debuggerReport.executedIterations; integrityVerified = $debuggerIntegrity
+                allRepetitionsObservedPass = $debuggerReport.passed
+                runResults = $debuggerSummaries
+            }
+            Write-Json (Join-Path $output 'diagnostic-manifest.json') $manifest
+            Require $debuggerIntegrity 'The PageHeap external debugger did not complete all fixed repetitions with matching symbols and intact event capture.'
+            Write-Host ('PageHeap external debugger: {0} repetitions; all symbols matched; all evidence retained; application pass={1}.' -f $debuggerReport.executedIterations, $debuggerReport.passed)
+        }
     } else {
         $manifest.pageHeap.skippedReason = $manifest.pageHeap.skippedReason ?? 'The requested PageHeap configuration was not verified; no instrumented drag was started.'
     }

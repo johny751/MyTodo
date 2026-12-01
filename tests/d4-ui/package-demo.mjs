@@ -16,6 +16,7 @@ await fs.writeFile(path.join(dir,'open-mytodo-demo.bat'),'@echo off\r\nstart "" 
 await fs.writeFile(path.join(dir,'README.md'),'# MyTodo D4-03 隔离体验版\n\nWindows 解压全部文件后，运行 open-isolated-preview.cmd，以已安装的 Edge/Chrome 独立浏览器配置打开。也可双击 mytodo-d4-01-demo.html，或运行 open-mytodo-demo.bat 使用默认浏览器。无需本地编译、无需安装依赖；页面资源已内嵌。\n\n20 个页面通过左侧导航访问；手机默认四象限，支持左边缘右滑、放大、拖动和完整任务菜单。任务、子任务、项目、事项、流程、往来、归档和统计操作使用合成数据。提醒显示于应用内提醒中心。\n\n保存仅使用 mytodo-d4-03-demo-v1 专用演示空间；浏览器限制 file:// 保存时退回当前会话内存。设置页可导出合成修改或重置示例。\n\n这是隔离整合候选。Windows 使用浏览器页面，未替换原 Win32；Android 隔离 APK 另行提供。本包浏览器检查通过不能代表 Android 或完整三端验收。原生后台和生产存储整合尚待验证。Android issue #1 保持开放。\n\n验证源码：'+env.GITHUB_SHA+'\nActions：https://github.com/johny751/MyTodo/actions/runs/'+env.GITHUB_RUN_ID+'\nattempt：'+env.GITHUB_RUN_ATTEMPT+'\n',{flag:'wx'});
 const files=[html,'open-mytodo-demo.bat','README.md','build-receipt.json','browser-results.json','synthetic-final-state.json'];
 await fs.copyFile('prototypes/d4-01/fonts/OFL.txt',path.join(dir,'OFL.txt'));
+await fs.copyFile('prototypes/d4-01/fonts/COPYRIGHT.txt',path.join(dir,'COPYRIGHT.txt'));
 files.push('OFL.txt','COPYRIGHT.txt');
 // The shared platform template also ships with Android's d4-03 HTML. Adapt only this browser package.
 const launcherTemplate=await fs.readFile('prototypes/d4-03-platforms/windows/open-isolated-preview.cmd','utf8');

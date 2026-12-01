@@ -256,9 +256,9 @@ jobs:
           "$env:RUNNER_TEMP/d409-debugger-evidence-heap-crt-always-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Five fixed Full PageHeap drags with exact configuration restoration
         id: pageheap
-        if: ${{ !cancelled() && steps.product.outcome == 'success' && steps.original.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.product.outcome == 'success' && steps.original.outcome != 'skipped' && steps.observer.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 40
         shell: pwsh
         run: |
           $exe = "$env:RUNNER_TEMP/d409-debug-product/MyTodo-D408-Candidate.exe"
@@ -271,6 +271,7 @@ jobs:
             -SourceRoot $env:GITHUB_WORKSPACE `
             -OriginalEvidenceDirectory $original `
             -OutputDirectory "$env:RUNNER_TEMP/d4-legacy-drag-diag-pageheap-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+            -ExternalDebuggerPath "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
           exit $LASTEXITCODE
       - name: Preserve the original executable, matching PDB, stacks, dumps and every failure
         if: always()

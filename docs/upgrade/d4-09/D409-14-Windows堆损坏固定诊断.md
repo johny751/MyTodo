@@ -166,3 +166,7 @@ Windows 诊断 `46556500566/a1` 官方归档 SHA-256、ZIP CRC 及 3,882 个运�
 该运行请求了 Full PageHeap，但托管 runner 未安装 GFlags，原逻辑因此跳过五次 PageHeap 拖动。PageHeap IFEO 原始快照为空，WER 注册表恢复回执为 `restored=true` 且无错误。候选 Android 原回归已另行从官方 artifact 独立读回，为 57/58，唯一失败 `android-touch-and-keyboard-autocomplete`。报告散列、artifact 官方摘要和 ZIP CRC 记录在 `evidence-readbacks/D409-2C3F03F-46556500863-ANDROID-CANDIDATE-READBACK.json`。Design 为 96/96，冻结 C0 读回为 936/936 执行与比较、702 条来源链、15,738 个 payload 和 176 个 lifecycle 散列，0 错误；Candidate 仍为 failure。
 
 新增的 hosted-only PageHeap 后备路径在 GFlags 缺失时只修改目标 EXE 对应的 HKLM64 IFEO 键，保留其他 GlobalFlag 位、设置 `GlobalFlag` 的 PageHeap 位及 `PageHeapFlags=2`，逐值快照并验证后才执行五次合成拖动。结束时精确还原原键和值并比对键存在性，且要求诊断进程已退出。现有 GFlags 路径保持独立。当前只完成静态源码修改，PowerShell 解析、准入清单刷新及下一 SHA Actions 结果待完成，不能记为 PageHeap 已执行或根因已定位。
+
+## 2026-12-01 — PageHeap 外部调试器捕获待托管验证
+
+3251d45 的补充 PageHeap 运行已在 Actions 中启用并恢复目标 EXE 的 IFEO 配置，但五次固定拖动仍发生访问冲突。下一轮会在同一 PageHeap 配置生效期间，用已有 `legacy-debugger.exe` 对同一 EXE 再执行五次；每轮核验当前构建的 PDB，并保留首个访问冲突、线程上下文、调用栈和转储。原始五次复跑、补充调试器复跑和注册表恢复分别记录，调试器新增报告不会覆盖原报告或把失败改记为通过。此扩展尚未经过 Actions 验证。

@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 21535,
-      "sha256": "2423b67a1677da6131b612620aee8252dfdf4172b34cff44dd84f957b89aef87",
+      "bytes": 21667,
+      "sha256": "d4841b52efd3157f7ec3b1078db693f501994c6f30667ee82ec79783d6d7e5df",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 28329,
-      "sha256": "ba7b6b8230b5933fa1c0db3f3f92d6f69a9fa2d6187826fee3b4ffec82ee88dd",
+      "bytes": 28941,
+      "sha256": "8f70cf7dd4b4b4e825115e09a3687a0c406a09730cf300ff67cdf321c22addaa",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -543,8 +543,8 @@
     },
     {
       "path": "tests/d4-09/windows/legacy-drag-diagnostics.ps1",
-      "bytes": 47052,
-      "sha256": "7aeab904183b52fc38e26f48ce1e2a98e4936bfe6983b7b51e3ce266fc117a2c",
+      "bytes": 53471,
+      "sha256": "16d4e31ccb943e13c2b4d8b8536a41bcfd3c511b7b471addff60894dc9c19427",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -591,8 +591,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 10371,
-      "sha256": "202a328dbd52ddbbab0cb806beef399328bcc019906f14759fd7ab3789f60191",
+      "bytes": 11073,
+      "sha256": "f77b5bb84963dd319779dbf9f4cc816f85b637fa0545a5448e5bb2757357dcd0",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -606,6 +606,12 @@
       "bytes": 20841,
       "sha256": "447e46e08853d74c1b532db3bded24da61baac2510e55f2865d6dee1b26147b4",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
+      "path": "tests/d4-ui/package-demo.mjs",
+      "bytes": 8632,
+      "sha256": "592f0918d8fb64727e6f702b703a82b6c55966e5403f73e819b78d3a7d380ca7",
+      "reason": "Authorized browser package fix to include the repository's paired font copyright notice and license"
     },
     {
       "path": "windows/d408-feedback.c",
