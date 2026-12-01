@@ -202,3 +202,11 @@ Windows 诊断 `46617231756/a1` 的官方 artifact `15472624387` 为 117,803,847
 五轮栈均经过 `control_proc`（`theme.c:111`）、`selection_checks`（`drag-test.c:101`）和 `drag_regression`。触发断言是新详情替换旧详情后，通过 `BM_CLICK` 关闭新详情。证据支持按钮通知期间同步销毁详情窗格是主要假设，但尚未证明首次非法写入位置。
 
 当前未提交的 Windows 候选将按钮 ID 550 至 553 的返回、删除、关闭和面包屑命令先暂存，并在按钮默认过程 `DefSubclassProc` 返回后重放原始 `WM_COMMAND`。保存、添加子任务及表单控件命令保持原路径。该改动尚未编译或由 GitHub Actions 验证，旧候选失败仍保持打开。
+
+## 2026-12-01 — fea4736 Check-Always 与 PageHeap 最终读回
+
+Windows 诊断 `46712672652/a1` 对应 source `fea47367b1f36ca1b315d2b51e5cf292258319d8`。官方 artifact `15531897386` 为 94,427,088 bytes，SHA-256 `9f92a1fb9713383e4e776ace39d709746799ad3639aa12e0209fb35c2f234574` 与官方 digest 一致，5,263 个 ZIP 条目的 CRC 均通过。原生九套件通过。普通堆/Debug CRT 变体的固定诊断完成 20/20；Full PageHeap 的五次固定拖动均完成 101 项、退出码为 0，匹配 PDB 5/5。IFEO 配置恢复精确通过，未发现页堆损坏或原始访问冲突。
+
+启用 `_CRTDBG_CHECK_ALWAYS_DF` 的步骤请求 20 次，60 分钟步骤时限内执行 19 次。19 次都在 180 秒子进程时限结束，退出码为 `0x5B4`（`ERROR_TIMEOUT`）。每次冻结拖动测试第 95 项 `styled order actions undo without changing task fields` 明确失败，另外记录到 96 条 PASS。失败后的 `app.db.error` 为空。每轮仍继续到 `after-verify-097`，截至该处记录的所有 `_CrtCheckMemory` 检查点均为 `valid`，`crtCorruptionStage` 为空，随后在完成其余测试前超时。第 20 次没有启动，因为该步骤已达 60 分钟上限。
+
+该结果同时包含一项重复断言失败和后续子进程超时，不能简化为单纯运行变慢，也没有 CRT 堆损坏检测结果。失败发生在隔离的 `/MTd`、Check-Always 测试构建中，尚未查明断言失败与该诊断配置的关系。标准 Debug CRT 的 20/20 和 Full PageHeap 的 5/5 通过结果仍分别成立。没有证据定位首次非法写入位置，也不能据此认定原间歇性堆问题已解决。逐轮摘要与官方归档身份记录在 `work/d4-09/evidence-readbacks/fea47367b1f36ca1b315d2b51e5cf292258319d8/WINDOWS-CRT-READBACK.json`。

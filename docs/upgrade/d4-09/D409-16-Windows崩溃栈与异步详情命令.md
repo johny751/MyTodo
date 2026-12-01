@@ -41,3 +41,17 @@ Candidate `46693182364/a1`、Design、冻结 C0 和 Windows 诊断均已在 sour
 Windows 诊断 `46693668802/a1` 的原始套件报告通过，固定拖动完成 101 项检查。Full PageHeap 已实际启用，五次独立拖动均以退出码 0 完成全部 101 项，没有失败行；五次调试会话均加载匹配 PDB。IFEO 配置恢复核验通过，运行期间没有留下转储文件。此结果说明本轮未能在该固定回归和 PageHeap 条件下复现访问冲突，尚不能据此认定根因已证明。
 
 同一诊断中的 `_CRTDBG_CHECK_ALWAYS_DF` 固定检查原定 20 次。完成的 16 次均耗时约 150 秒，且各自通过 101 项检查。步骤设置的 40 分钟时限先于剩余 4 次完成而中止，因此 `Retain original and diagnostic failure outcomes` 将 `crt_check_always_diagnostic` 记录为唯一失败步骤。调整该步骤时限为 60 分钟，并将诊断 job 总时限设为 90 分钟，保留全部 20 次检查后重新运行。
+
+
+## fea4736 候选复测与堆诊断状态
+
+Candidate `46712672626/a1`、Design `46712672749/a1` 与冻结 C0 `46712672568/a1` 对 source `fea47367b1f36ca1b315d2b51e5cf292258319d8` 均为官方 success。D409 Android 四种 360/412 与系统导航配置各通过 8/8。D409 Windows UI 在 96 和 144 DPI 各通过 24/24，计时历史各通过 10/10。
+D409 Android artifact `15526340484` 的官方 SHA-256 为 `8112d87cee00f7417457583d31225f5bd366ff9cddbd14e1354e3c64ea0a2668`，Windows artifact `15523109097` 的官方 SHA-256 为 `a4f90afdf735777a3b3d1a83964e204d72c6dd6b59fe40c365c0e26d258a29a3`。两份 ZIP 均通过官方摘要和 CRC 核验。
+
+D403 Android 原件 `46693182364/a1` 的 artifact `15512809707`，官方 SHA-256 为 `694ccf62318b06e50455e6777d1ecb49457a68d67a8bd973e92c0cc161bcbfdd`，读回为 58 项中 56 项通过、2 项失败，分别是 `android-touch-subtask-order-immediate-close` 与 `android-native-flow-template-snapshot-progress-archive`。同一产品/测试源的重跑 artifact `15525295701` 来自 `46712672626/a1`，官方 SHA-256 为 `4df9fe71edf3c973b6875a717a7de899d3f48748f8a7a4f364d39cd564d57053`，ZIP CRC 全部通过，58/58 通过。
+
+两个归档里的 HTML 均为 24,091,428 字节。原始 SHA-256 分别为 `716894b45e3f220e1ddb3738134f95819b0619e33d92fb5ae9aa9c755a84c902` 和 `10131310950dd4733bb4876f4d86dde7fb0f4474553cb15fb3a21afa89422345`。差异仅在嵌入的 source SHA、run ID 与构建时间。规范化这三个身份字段后逐字节相同，SHA-256 为 `843a956eaa67b1a074c966ca9377dcc5ef41c1964b1affb7c426fe401d5fb3d9`。两次运行之间 Android 产品和测试源文件未变。
+
+失败轮次的子任务轨迹未记录可信手柄 `touchend`，关闭按钮的可信事件存在，`dropped` 为 0。重跑记录到可信手柄 `touchend` 与可信关闭点击，手柄释放时累计一个仓库批次，随后弹窗关闭，`dropped` 为 0。失败轮次未观察到 `work-restore-templates` 点击。重跑在完整生命周期轨迹中记录到一次可信恢复点击，模板/流程恢复、两步完成和 Activity 重建检查均通过。这是同一 HTML 行为的间歇性非复现证据，尚未定位根因，也不据此声明回归已修复。
+
+Windows 异常诊断 `46712672652/a1` 已完成独立读回。普通 Debug CRT 固定检查为 20/20，五轮 Full PageHeap 均完成原始 101 项且退出码为 0，IFEO 精确恢复通过。`_CRTDBG_CHECK_ALWAYS_DF` 请求 20 次，实际执行 19 次，每次均在 180 秒子进程时限退出；同一冻结测试断言“styled order actions undo without changing task fields”19/19 失败，已记录的 CRT 检查点均为 valid。诊断步骤因此未成功，原堆损坏根因仍未定位，也未据此声明已修复。详情见 D409-14 的 fea4736 读回记录。

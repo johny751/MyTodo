@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 34600,
-      "sha256": "61fa1c559b3697a024003a7378c4522ca33831114223e6ec788f49514187e57d",
+      "bytes": 36400,
+      "sha256": "bc615f21c995b1d5991a374f29bd50ed5e96fc9e980b301dd4c874ffb64394c4",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -165,8 +165,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-16-Windows崩溃栈与异步详情命令.md",
-      "bytes": 5592,
-      "sha256": "b9ed448cea1f8cd856a1311ffe9ebbea7f671568be1165b95b46cc8ac33fbf38",
+      "bytes": 8405,
+      "sha256": "ebd0fefdcb4eff040f0c32c47b1ca57ff5f9fe4c4c20f8c129e4240c187ab81f",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
