@@ -18,6 +18,33 @@ static wchar_t productImagePath[32768];
 static wchar_t output[32768];
 static unsigned exceptionCount, captureCount;
 static int symbolReady, captureErrors;
+#define MAX_TRACKED_MODULES 512
+typedef struct { DWORD64 base; DWORD size; int active; } TRACKED_MODULE;
+static TRACKED_MODULE trackedModules[MAX_TRACKED_MODULES];
+static unsigned trackedModuleCount;
+
+static void remember_module(DWORD64 base,DWORD size) {
+    if(!base||!size)return;
+    for(unsigned i=0;i<trackedModuleCount;i++) {
+        if(trackedModules[i].base==base) {
+            trackedModules[i].size=size;trackedModules[i].active=1;return;
+        }
+    }
+    if(trackedModuleCount>=MAX_TRACKED_MODULES){++captureErrors;return;}
+    trackedModules[trackedModuleCount++]=(TRACKED_MODULE){base,size,1};
+}
+static void forget_module(DWORD64 base) {
+    for(unsigned i=0;i<trackedModuleCount;i++)
+        if(trackedModules[i].base==base)trackedModules[i].active=0;
+}
+static DWORD64 known_module_base(HANDLE process,DWORD64 address) {
+    if(process!=target)return 0;
+    for(unsigned i=0;i<trackedModuleCount;i++) {
+        TRACKED_MODULE *module=&trackedModules[i];
+        if(module->active&&address>=module->base&&address-module->base<module->size)return module->base;
+    }
+    return 0;
+}
 
 static void quoted(const char *text) {
     fputc('"', events);
@@ -68,12 +95,14 @@ static void load_module(HANDLE file,LPVOID base) {
     const wchar_t *imageName=isProduct&&*productImagePath?productImagePath:(*name?name:0);
     DWORD previousOptions=symbolReady?SymGetOptions():0;
     if(isProduct&&symbolReady)SymSetOptions(previousOptions&~SYMOPT_DEFERRED_LOADS);
-    DWORD64 loaded=symbolReady?SymLoadModuleExW(target,file,imageName,0,address,isProduct?image_size(target,address):0,0,0):0;
+    DWORD moduleSize=image_size(target,address);
+    DWORD64 loaded=symbolReady?SymLoadModuleExW(target,file,imageName,0,address,moduleSize,0,0):0;
     DWORD loadError=loaded?ERROR_SUCCESS:GetLastError();
     if(isProduct&&symbolReady)SymSetOptions(previousOptions);
+    if(loaded)remember_module(address,moduleSize);
     IMAGEHLP_MODULE64 module={0};module.SizeOfStruct=sizeof(module);
     int moduleAvailable=symbolReady&&SymGetModuleInfo64(target,address,&module);
-    fprintf(events,"{\"type\":\"module\",\"base\":\"0x%llx\",\"path\":",(unsigned long long)address);
+    fprintf(events,"{\"type\":\"module\",\"base\":\"0x%llx\",\"imageSize\":%lu,\"path\":",(unsigned long long)address,moduleSize);
     quoted_wide(name);fprintf(events,",\"imageName\":");quoted_wide(imageName?imageName:L"");
     fprintf(events,",\"symbolsLoadedBase\":\"0x%llx\",\"loadError\":%lu,\"moduleInfoAvailable\":%s,\"symbolType\":%d,\"pdbUnmatched\":%s,\"loadedPdb\":",(unsigned long long)loaded,loadError,moduleAvailable?"true":"false",moduleAvailable?(int)module.SymType:0,moduleAvailable&&module.PdbUnmatched?"true":"false");
     if(moduleAvailable)quoted(module.LoadedPdbName);else fputs("null",events);finish_event();
@@ -86,6 +115,8 @@ static void frame_event(unsigned index,DWORD64 address) {
     SYMBOL_INFO *symbol=&storage.aligned;symbol->SizeOfStruct=sizeof(*symbol);symbol->MaxNameLen=MAX_SYM_NAME;
     DWORD64 lookupBase=symbolReady?SymGetModuleBase64(target,address):0;
     DWORD baseLookupError=!symbolReady?ERROR_NOT_SUPPORTED:lookupBase?ERROR_SUCCESS:GetLastError();
+    const char *lookupSource=lookupBase?"dbghelp-address":known_module_base(target,address)?"tracked-load-event":"unresolved";
+    if(!lookupBase)lookupBase=known_module_base(target,address);
     int hasModuleByAddress=symbolReady&&SymGetModuleInfo64(target,address,&moduleByAddress);
     DWORD addressLookupError=!symbolReady?ERROR_NOT_SUPPORTED:hasModuleByAddress?ERROR_SUCCESS:GetLastError();
     int hasModuleByBase=symbolReady&&lookupBase&&SymGetModuleInfo64(target,lookupBase,&moduleByBase);
@@ -100,7 +131,7 @@ static void frame_event(unsigned index,DWORD64 address) {
     DWORD lineLookupError=!productFrame?ERROR_NOT_SUPPORTED:hasLine?ERROR_SUCCESS:GetLastError();
     fprintf(events,"{\"type\":\"frame\",\"capture\":%u,\"index\":%u,\"pc\":\"0x%llx\",\"module\":",captureCount,index,(unsigned long long)address);
     if(hasModule)quoted(module->ImageName);else fputs("null",events);
-    fprintf(events,",\"moduleLookupBase\":\"0x%llx\",\"moduleInfoByAddress\":%s,\"moduleInfoByBase\":%s,\"baseLookupError\":%lu,\"addressLookupError\":%lu,\"moduleBaseLookupError\":%lu,\"moduleBase\":\"0x%llx\",\"rva\":\"0x%llx\",\"pdbUnmatched\":%s,\"symbolType\":%d,\"symbolLookupAttempted\":%s,\"symbolLookupError\":%lu,\"lineLookupAttempted\":%s,\"lineLookupError\":%lu,\"symbol\":",(unsigned long long)lookupBase,hasModuleByAddress?"true":"false",hasModuleByBase?"true":"false",baseLookupError,addressLookupError,moduleBaseLookupError,hasModule?(unsigned long long)module->BaseOfImage:0,hasModule?(unsigned long long)(address-module->BaseOfImage):0,hasModule&&module->PdbUnmatched?"true":"false",hasModule?(int)module->SymType:0,productFrame?"true":"false",symbolLookupError,productFrame?"true":"false",lineLookupError);
+    fprintf(events,",\"moduleLookupBase\":\"0x%llx\",\"moduleBaseLookupSource\":\"%s\",\"moduleInfoByAddress\":%s,\"moduleInfoByBase\":%s,\"baseLookupError\":%lu,\"addressLookupError\":%lu,\"moduleBaseLookupError\":%lu,\"moduleBase\":\"0x%llx\",\"rva\":\"0x%llx\",\"pdbUnmatched\":%s,\"symbolType\":%d,\"symbolLookupAttempted\":%s,\"symbolLookupError\":%lu,\"lineLookupAttempted\":%s,\"lineLookupError\":%lu,\"symbol\":",(unsigned long long)lookupBase,lookupSource,hasModuleByAddress?"true":"false",hasModuleByBase?"true":"false",baseLookupError,addressLookupError,moduleBaseLookupError,hasModule?(unsigned long long)module->BaseOfImage:0,hasModule?(unsigned long long)(address-module->BaseOfImage):0,hasModule&&module->PdbUnmatched?"true":"false",hasModule?(int)module->SymType:0,productFrame?"true":"false",symbolLookupError,productFrame?"true":"false",lineLookupError);
     if(hasSymbol)quoted(symbol->Name);else fputs("null",events);
     fprintf(events,",\"symbolDisplacement\":%llu,\"sourceFile\":",(unsigned long long)displacement);
     if(hasLine)quoted(line.FileName);else fputs("null",events);
@@ -150,7 +181,7 @@ static void capture_exception(const DEBUG_EVENT *event) {
     frame.AddrFrame.Offset=unwind.Rbp;frame.AddrFrame.Mode=AddrModeFlat;
     DWORD64 previous=0;unsigned frames=0;
     frame_event(frames++,frame.AddrPC.Offset);
-    while(symbolReady&&frames<64&&StackWalk64(IMAGE_FILE_MACHINE_AMD64,target,thread,&frame,&unwind,0,SymFunctionTableAccess64,SymGetModuleBase64,0)) {
+    while(symbolReady&&frames<64&&StackWalk64(IMAGE_FILE_MACHINE_AMD64,target,thread,&frame,&unwind,0,SymFunctionTableAccess64,known_module_base,0)) {
         if(!frame.AddrPC.Offset||frame.AddrPC.Offset==previous)break;
         previous=frame.AddrPC.Offset;frame_event(frames++,frame.AddrPC.Offset);
     }
@@ -218,7 +249,7 @@ int wmain(int argc,wchar_t **argv) {
         if(event.dwProcessId!=targetId){error_event("unexpected-process",event.dwProcessId);fatal=1;next=DBG_EXCEPTION_NOT_HANDLED;}
         else if(event.dwDebugEventCode==CREATE_PROCESS_DEBUG_EVENT){productImageBase=(DWORD64)(uintptr_t)event.u.CreateProcessInfo.lpBaseOfImage;load_module(event.u.CreateProcessInfo.hFile,event.u.CreateProcessInfo.lpBaseOfImage);}
         else if(event.dwDebugEventCode==LOAD_DLL_DEBUG_EVENT)load_module(event.u.LoadDll.hFile,event.u.LoadDll.lpBaseOfDll);
-        else if(event.dwDebugEventCode==UNLOAD_DLL_DEBUG_EVENT&&symbolReady)SymUnloadModule64(target,(DWORD64)(uintptr_t)event.u.UnloadDll.lpBaseOfDll);
+        else if(event.dwDebugEventCode==UNLOAD_DLL_DEBUG_EVENT){DWORD64 base=(DWORD64)(uintptr_t)event.u.UnloadDll.lpBaseOfDll;forget_module(base);if(symbolReady)SymUnloadModule64(target,base);}
         else if(event.dwDebugEventCode==EXCEPTION_DEBUG_EVENT) {
             EXCEPTION_DEBUG_INFO *info=&event.u.Exception;DWORD code=info->ExceptionRecord.ExceptionCode;
             ++exceptionCount;
