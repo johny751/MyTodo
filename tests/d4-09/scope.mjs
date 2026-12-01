@@ -39,7 +39,9 @@ try {
     'prototypes/d4-01/styles.css','prototypes/d4-01/work-pages.js',
     'prototypes/d4-01/personal-pages.js','prototypes/d4-01/app.js',
     'prototypes/d4-01/index.html','prototypes/d4-01/legacy-pages.js',
-    'prototypes/d4-01/mobile-controls.js','prototypes/d4-08/v2-candidate-app.js'
+    'prototypes/d4-01/mobile-controls.js','prototypes/d4-08/v2-candidate-app.js',
+    // Package assembly adds the existing font copyright notice; browser test cases stay unchanged.
+    'tests/d4-ui/package-demo.mjs'
   ]);
   let frozen=0;
   for(const file of original){

@@ -459,9 +459,9 @@
     },
     {
       "path": "tests/d4-09/scope.mjs",
-      "bytes": 8717,
-      "sha256": "284f635e06b7ad0a59465e5d4eb0191f24cfdf0f642e0d3063ffa63957f7c449",
-      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+      "bytes": 8853,
+      "sha256": "d3a340227a3e5fe8b96fa46104dceb5b6740cd77c06533a010847e19d78eff17",
+      "reason": "Allowlist the exact package assembly correction while retaining manifest-bound hashes and frozen browser test cases"
     },
     {
       "path": "tests/d4-09/web/candidate-cases.mjs",
