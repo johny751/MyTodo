@@ -27,3 +27,9 @@ Candidate `46674367993` 的两个 Windows 套件都只在详情 Close 后立即�
 该诊断栈从 `user32.dll`、`comctl32.dll` 到 `control_proc`（`windows/theme.c:110`），再回到冻结拖动测试 `menu_probe`（`windows/drag-test.c:59`）处理取消系统确认框的消息。当前 `windows/task-menu.c` 在按钮 `WM_COMMAND` 中同步销毁包含该按钮的任务菜单窗口。首要假设是按钮默认过程尚未返回时父窗口销毁触发 USER32 控件生命周期错误。候选为每次菜单只接受第一个待关闭动作，并将 WM_CLOSE 投递到消息队列。投递失败时清除动作并保留菜单供重试。
 
 本假设尚未经过 hosted Windows 验证。下一轮需核对原始 101 项冻结拖动回归、PageHeap 重复执行、详情键盘回归与 ASan，并以同一提交 SHA 的报告判断是否解决。
+
+## b76dd4d hosted 准入守卫拒绝
+
+Candidate `46690202399/a1`、Design `46690203399/a1` 与 Windows 诊断 `46690202439/a1` 在产品构建前都被 `tests/d4-09/scope.mjs` 拒绝。报告指出 `windows/task-menu.c` 仍被 scope 守卫按基线冻结文件核验，而该文件已作为本候选的授权实现修改。候选的 Ubuntu/Windows 准入步骤、设计准入步骤和 PageHeap 诊断准入步骤均因此失败，本轮没有产品构建、固定拖动或 PageHeap 新观测。Frozen C0 `46690202422/a1` 通过。
+
+修正将 `windows/task-menu.c` 限定加入 scope 守卫的 editable 列表，并继续由 source-admission 清单逐字节核验该文件。下一提交必须重新通过源码守卫后，才可判断菜单关闭变更和 hosted 详情适配的运行结果。

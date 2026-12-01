@@ -165,8 +165,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-16-Windows崩溃栈与异步详情命令.md",
-      "bytes": 3505,
-      "sha256": "48b4e49729805d153af036caf742ca85e34509e58d6657cc4f7242d2e604b789",
+      "bytes": 4300,
+      "sha256": "73f25e3753c8de1be31d8e8acabaa4a0b9c9cf7fb5fbe188bdd4c210436a9688",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -465,8 +465,8 @@
     },
     {
       "path": "tests/d4-09/scope.mjs",
-      "bytes": 8853,
-      "sha256": "d3a340227a3e5fe8b96fa46104dceb5b6740cd77c06533a010847e19d78eff17",
+      "bytes": 8963,
+      "sha256": "7c47c7985424adc54c742f880a5b7f35db3e31cd76917917447e6f1285e8bb75",
       "reason": "Allowlist the exact package assembly correction while retaining manifest-bound hashes and frozen browser test cases"
     },
     {
