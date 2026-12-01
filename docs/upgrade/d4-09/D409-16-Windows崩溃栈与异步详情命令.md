@@ -33,3 +33,11 @@ Candidate `46674367993` 的两个 Windows 套件都只在详情 Close 后立即�
 Candidate `46690202399/a1`、Design `46690203399/a1` 与 Windows 诊断 `46690202439/a1` 在产品构建前都被 `tests/d4-09/scope.mjs` 拒绝。报告指出 `windows/task-menu.c` 仍被 scope 守卫按基线冻结文件核验，而该文件已作为本候选的授权实现修改。候选的 Ubuntu/Windows 准入步骤、设计准入步骤和 PageHeap 诊断准入步骤均因此失败，本轮没有产品构建、固定拖动或 PageHeap 新观测。Frozen C0 `46690202422/a1` 通过。
 
 修正将 `windows/task-menu.c` 限定加入 scope 守卫的 editable 列表，并继续由 source-admission 清单逐字节核验该文件。下一提交必须重新通过源码守卫后，才可判断菜单关闭变更和 hosted 详情适配的运行结果。
+
+## 9eae352 hosted 验证读回
+
+Candidate `46693182364/a1`、Design、冻结 C0 和 Windows 诊断均已在 source `9eae3522f4b81b6de6050edecead087235517f4a` 上执行。Windows 固定回归与 ASan 20 次拖动通过。Candidate 总体仍失败，Android 用例 `android-touch-subtask-order-immediate-close` 与 `android-native-flow-template-snapshot-progress-archive` 尚未通过。
+
+Windows 诊断 `46693668802/a1` 的原始套件报告通过，固定拖动完成 101 项检查。Full PageHeap 已实际启用，五次独立拖动均以退出码 0 完成全部 101 项，没有失败行；五次调试会话均加载匹配 PDB。IFEO 配置恢复核验通过，运行期间没有留下转储文件。此结果说明本轮未能在该固定回归和 PageHeap 条件下复现访问冲突，尚不能据此认定根因已证明。
+
+同一诊断中的 `_CRTDBG_CHECK_ALWAYS_DF` 固定检查原定 20 次。完成的 16 次均耗时约 150 秒，且各自通过 101 项检查。步骤设置的 40 分钟时限先于剩余 4 次完成而中止，因此 `Retain original and diagnostic failure outcomes` 将 `crt_check_always_diagnostic` 记录为唯一失败步骤。调整该步骤时限为 60 分钟，并将诊断 job 总时限设为 90 分钟，保留全部 20 次检查后重新运行。

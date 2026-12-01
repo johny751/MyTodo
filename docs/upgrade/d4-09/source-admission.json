@@ -28,7 +28,7 @@
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
       "bytes": 22312,
-      "sha256": "1d1aeebabd4bba94949a2f5fe0ad5b85356e5cccb06cc52af9f82b8c7d288ad0",
+      "sha256": "61a9fafd34da1ca22fd6d6438f5582598abd337ba49f31b3c43edce3b633c465",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -165,8 +165,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-16-Windows崩溃栈与异步详情命令.md",
-      "bytes": 4300,
-      "sha256": "73f25e3753c8de1be31d8e8acabaa4a0b9c9cf7fb5fbe188bdd4c210436a9688",
+      "bytes": 5592,
+      "sha256": "b9ed448cea1f8cd856a1311ffe9ebbea7f671568be1165b95b46cc8ac33fbf38",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
