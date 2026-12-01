@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 34266,
-      "sha256": "0b1b8134f164868e1f21b1f46403a96a3df6c5799172ef7204e13abf1ba92ac6",
+      "bytes": 34532,
+      "sha256": "69cac015118a13dd6f488f060930b98e0a93c0bc912087974252cdcec82786d1",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 21669,
-      "sha256": "111cbf40a4496752b92c665a7965475f371843a68174a8bb4e92c72c2c46d570",
+      "bytes": 22312,
+      "sha256": "1d1aeebabd4bba94949a2f5fe0ad5b85356e5cccb06cc52af9f82b8c7d288ad0",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -165,8 +165,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-16-Windows崩溃栈与异步详情命令.md",
-      "bytes": 2348,
-      "sha256": "ec898a6849b2fb4ffffe7dd3ccc04cfffd548eab81429592d8add21722af5dad",
+      "bytes": 3505,
+      "sha256": "48b4e49729805d153af036caf742ca85e34509e58d6657cc4f7242d2e604b789",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -363,8 +363,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 15539,
-      "sha256": "da91b423f0cb8c81e599de3b938a3da7c78c131d0ab8eab5f1ad0b743c8f6ca6",
+      "bytes": 16721,
+      "sha256": "b3e2bc0a78df41b7c7f52f2fa0f4ca3cba99e531f196b017651db40e9314939f",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -585,14 +585,14 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-drag-test.mjs",
-      "bytes": 4813,
-      "sha256": "1e67507903ace2876194a328bd86f0921e74d586ba7c4c4f995ec3983a223043",
+      "bytes": 6649,
+      "sha256": "6cd57d35fb63d65a487b1c4995f89a9372848814d78e309ff9a9dd280880b786",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 16229,
-      "sha256": "b9880904ec4adac0dc3b31292ae02105a3c004e4e8dcf63186544bc405392322",
+      "bytes": 16725,
+      "sha256": "bafe87f253efb6f4eca76486e640946c2401818eed3fbb173007d1e9ebd0b8fe",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -615,8 +615,8 @@
     },
     {
       "path": "tests/d4-09/windows/windows-asan-drag.mjs",
-      "bytes": 24454,
-      "sha256": "9199d51b538c72d6a7c02905ddc681271885f3c8271565d0694bd02142c9e374",
+      "bytes": 25618,
+      "sha256": "36107fb38418bbb95c58dbe77f36327e7c161470019534ec4baf36a64e503433",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -684,6 +684,12 @@
       "bytes": 55110,
       "sha256": "746d7821a1b79cbe7e89c9dee181c974a463d0e0ebaea794cddc1919c54aaaa6",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
+    },
+    {
+      "path": "windows/task-menu.c",
+      "bytes": 8296,
+      "sha256": "7f79ce9134eca0a0f30f77c8b09d55cf656e88a4487085964c9f48f292c6430b",
+      "reason": "Task-menu close is posted after its button notification unwinds; existing actions and frozen regressions are retained"
     },
     {
       "path": "windows/theme.c",

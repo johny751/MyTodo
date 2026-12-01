@@ -1,7 +1,7 @@
 #include "ui.h"
 /* Task actions use a focused modal card. Dispatch the selected action only
    after the card and its backdrop have closed and the owner is enabled. */
-typedef struct {HWND window,shade;HFONT heading;J*task;int action,quadrant;} TaskMenu;
+typedef struct {HWND window,shade;HFONT heading;J*task;int action,quadrant,closePosted;} TaskMenu;
 static void menu_text(HDC dc,const wchar_t*text,RECT rect,HFONT font,COLORREF color,UINT flags){
  HGDIOBJ old=SelectObject(dc,font);SetBkMode(dc,TRANSPARENT);SetTextColor(dc,color);DrawTextW(dc,text,-1,&rect,flags);SelectObject(dc,old);
 }
@@ -23,6 +23,16 @@ static void menu_paint(HWND h,HDC dc,TaskMenu*d){
  RECT move={U(26),U(224),r.right-U(26),U(246)};menu_text(dc,L"移动到象限",move,app.smallFont,RGB(142,161,174),DT_SINGLELINE|DT_VCENTER);
 }
 static HWND menu_button(HWND h,int action,const wchar_t*label,int x,int y,int width,int height){return ui_control(h,L"BUTTON",label,WS_TABSTOP,GX_MENU_ACTION_BASE+action,x,y,width,height);}
+static void menu_close_after_command(HWND h, TaskMenu *d, int action) {
+    if (d->closePosted) return;
+    d->closePosted = 1;
+    d->action = action;
+    if (!PostMessageW(h, WM_CLOSE, 0, 0)) {
+        d->closePosted = 0;
+        d->action = 0;
+        ui_notice("任务菜单暂时无法关闭，请重试");
+    }
+}
 static LRESULT CALLBACK menu_proc(HWND h,UINT m,WPARAM w,LPARAM l){
  TaskMenu*d=(TaskMenu*)GetWindowLongPtrW(h,GWLP_USERDATA);
  if(m==WM_CREATE){d=((CREATESTRUCTW*)l)->lpCreateParams;SetWindowLongPtrW(h,GWLP_USERDATA,(LONG_PTR)d);d->window=h;SetPropW(h,L"GxTaskMenu",(HANDLE)1);SetPropW(h,L"GxMenuCurrentQuadrant",(HANDLE)(INT_PTR)(d->quadrant+1));
@@ -33,8 +43,8 @@ static LRESULT CALLBACK menu_proc(HWND h,UINT m,WPARAM w,LPARAM l){
   for(int q=0;q<4;q++){wchar_t label[80];swprintf(label,80,L"%s%s",names[q],q==d->quadrant?L"  ✓":L"");HWND b=menu_button(h,10+q,label,q%2?230:26,q/2?306:255,194,43);if(q==d->quadrant)SetPropW(b,L"GxMenuCurrent",(HANDLE)1);}
   menu_button(h,3,L"删除任务",26,370,110,28);return 0;
  }
- if(m==WM_COMMAND&&d){int id=LOWORD(w);if(id==IDCANCEL){DestroyWindow(h);return 0;}int action=id-GX_MENU_ACTION_BASE;
-  if(action==1||action==2||action==3||action==4||action==5||action>=10&&action<14){d->action=action>=10&&action-10==d->quadrant?0:action;DestroyWindow(h);return 0;}
+ if(m==WM_COMMAND&&d){int id=LOWORD(w);if(id==IDCANCEL){menu_close_after_command(h,d,0);return 0;}int action=id-GX_MENU_ACTION_BASE;
+  if(action==1||action==2||action==3||action==4||action==5||action>=10&&action<14){menu_close_after_command(h,d,action>=10&&action-10==d->quadrant?0:action);return 0;}
  }
  if(m==WM_ERASEBKGND)return 1;
  if((m==WM_PAINT||m==WM_PRINTCLIENT)&&d){PAINTSTRUCT ps;HDC dc=m==WM_PAINT?BeginPaint(h,&ps):(HDC)w;int saved=ui_paint_begin(h,dc);menu_paint(h,dc,d);RestoreDC(dc,saved);if(m==WM_PAINT)EndPaint(h,&ps);return 0;}

@@ -163,13 +163,18 @@ function replaceDetailOnce(needle, replacement, label) {
 
 replaceDetailOnce(
   `#include "ui.h"${detailNewline}`,
-  `#include "ui.h"${detailNewline}${memoryProbeHeader}${detailNewline}${memoryProbeSetup}${detailNewline}static void d409_heap_probe_detail(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;d409_configure_crt_heap();BOOL valid=${memoryProbeCheck};char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-${memoryProbeKind}] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),${memoryProbeFailureCode}))RaiseFailFastException(0,0,0);}${detailNewline}`,
+  `#include "ui.h"${detailNewline}${memoryProbeHeader}${detailNewline}${memoryProbeSetup}${detailNewline}static void d409_heap_probe_detail(const char*stage){char enabled[8]={0},armed[8]={0};if(GetEnvironmentVariableA("D409_HEAP_TRACE",enabled,sizeof(enabled))!=1||enabled[0]!='1'||GetEnvironmentVariableA("D409_HEAP_PROBE_ARMED",armed,sizeof(armed))!=1||armed[0]!='1')return;d409_configure_crt_heap();BOOL valid=${memoryProbeCheck};char line[256];int length=_snprintf_s(line,sizeof(line),_TRUNCATE,"[DEBUG-D409-${memoryProbeKind}] %s %s\\r\\n",stage,valid?"valid":"corrupt");DWORD written=0;HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);if(length>0&&output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,line,(DWORD)length,&written,0);if(!valid&&!TerminateProcess(GetCurrentProcess(),${memoryProbeFailureCode}))RaiseFailFastException(0,0,0);}static void d409_pump_detail_commands(void){MSG message;while(PeekMessageW(&message,NULL,GX_DETAIL_COMMAND,GX_DETAIL_COMMAND,PM_REMOVE))DispatchMessageW(&message);}${detailNewline}`,
   'detail heap checkpoint helper'
 );
 replaceDetailOnce(
   'if(id==550){if(detail_save(0))ui_back();return 0;}',
   'if(id==550){if(detail_save(0)){ui_back();d409_heap_probe_detail("back-after-command-handler");}return 0;}',
   'Back button handler return'
+);
+replaceDetailOnce(
+  'SendMessageW(GetDlgItem(d->hwnd,552),BM_CLICK,0,0);row=db_row(&app.db,noteKey);',
+  'SendMessageW(GetDlgItem(d->hwnd,552),BM_CLICK,0,0);d409_pump_detail_commands();row=db_row(&app.db,noteKey);',
+  'frozen detail Close assertion after posted command'
 );
 const adaptedDetailBytes = Buffer.from(adaptedDetail, 'utf8');
 const adaptedDetailPath = path.join(output, 'detail.c');
@@ -209,6 +214,7 @@ const receipt = {
   backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP'
     : directBackCall ? 'detail_save(0)+ui_back() direct call' : 'BM_CLICK',
   deferredDetailCommandsPumpedByTestAdapter: true,
+  deferredDetailCommandsPumpedByDetailTestAdapter: true,
   probeFrequency: debugCrtCheckAlways ? 'every CRT allocation/free and every verify after Back fixture arming' : probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
   failFastExitCode: memoryProbeFailureCode,
   checkpoints: [

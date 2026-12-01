@@ -10,7 +10,7 @@ Actions run `46637962384`、attempt 1、source `f427092a1fede8d760f380e4c576ac80
 
 先前的保护在 `DefSubclassProc` 返回后立即重放详情按钮命令，但此时按钮的鼠标消息处理仍在 `control_proc` 调用栈内。详情关闭会同步销毁按钮及其父窗口，因而仍可能在 USER32/Common Controls 清理当前鼠标消息期间破坏控件生命周期。
 
-本轮把详情按钮命令投递为详情面板的私有窗口消息。按钮子类处理完整返回、消息循环再次分派后，详情面板才重放原命令。原始拖动测试源保持冻结。诊断副本、候选九套件和 ASan 固定重复均在 GitHub runner 临时目录中生成单独的 `drag-test.c`，仅在原始 Back/Close `BM_CLICK` 返回后分派这条私有消息，原断言保持不变。生成回执绑定冻结源、适配源 SHA、变体、source SHA、run ID 和 attempt。正式候选及 ASan 都只编译该回执绑定的副本，不改动工作树中的测试源码。
+本轮把详情按钮命令投递为详情面板的私有窗口消息。按钮子类处理完整返回、消息循环再次分派后，详情面板才重放原命令。原始拖动和详情回归断言保持冻结。首次接入拖动适配后，回归发现 `detail.c` 的关闭便签断言也会在投递命令分派前读取数据库。GitHub runner 临时目录适配副本现在同时覆盖 `drag-test.c` 的 Back/Close 与 `detail.c` 的 Close 立即读回，仅在原 `BM_CLICK` 返回后分派私有消息。生成回执绑定两份原始/适配源码哈希、变体、source SHA、run ID 和 attempt。候选、诊断及 ASan 构建只编译各自回执绑定的临时副本，不改动工作树中的测试源码。
 
 同一轮修正 Windows launcher 观察器，允许实际打包目录使用工作流精确保留的 `d4-ui-<runId>-retry` 名称，并继续核验包回执与归档身份。
 
@@ -19,3 +19,11 @@ Actions run `46637962384`、attempt 1、source `f427092a1fede8d760f380e4c576ac80
 Node 语法检查、YAML 1.2 解析、适配器锚点检查、静态源码准入清单和 `git diff --check` 均通过。准入清单当前包含 115 个文件、56 个保护跨度、12 个保留契约和 192 个冻结基线测试文件。本机没有执行 Windows 产品构建或测试。修复结果、固定拖动和原有回归仍须由本分支 GitHub Actions 对提交 SHA 验证。
 
 本候选不改变数据模式、生产数据、同步协议或签名身份。
+
+## 0e79ed7 PageHeap 栈复核
+
+Candidate `46674367993` 的两个 Windows 套件都只在详情 Close 后立即读库处失败。普通固定拖动 5/5 通过，D409 ASan 拖动 20/20 完成。独立 PageHeap 诊断 `46674367890` 仍 5/5 以 `0xC0000005` 退出。
+
+该诊断栈从 `user32.dll`、`comctl32.dll` 到 `control_proc`（`windows/theme.c:110`），再回到冻结拖动测试 `menu_probe`（`windows/drag-test.c:59`）处理取消系统确认框的消息。当前 `windows/task-menu.c` 在按钮 `WM_COMMAND` 中同步销毁包含该按钮的任务菜单窗口。首要假设是按钮默认过程尚未返回时父窗口销毁触发 USER32 控件生命周期错误。候选为每次菜单只接受第一个待关闭动作，并将 WM_CLOSE 投递到消息队列。投递失败时清除动作并保留菜单供重试。
+
+本假设尚未经过 hosted Windows 验证。下一轮需核对原始 101 项冻结拖动回归、PageHeap 重复执行、详情键盘回归与 ASan，并以同一提交 SHA 的报告判断是否解决。

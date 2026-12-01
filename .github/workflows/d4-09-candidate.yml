@@ -220,6 +220,7 @@ jobs:
         shell: pwsh
         env:
           GX_D409_DRAG_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d404-${{ github.run_id }}-${{ github.run_attempt }}/drag-test.c
+          GX_D409_DETAIL_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d404-${{ github.run_id }}-${{ github.run_attempt }}/detail.c
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d4-04-build" | Out-Null
           node scripts/build-windows.mjs "$env:RUNNER_TEMP/d4-04-build/MyTodo-Native-Candidate.exe" --d404-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d4-04-build/build.log"
@@ -362,6 +363,7 @@ jobs:
         id: nativebuild
         env:
           GX_D409_DRAG_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/drag-test.c
+          GX_D409_DETAIL_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/detail.c
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d4-08-build" | Out-Null
           node scripts/build-windows.mjs "$env:RUNNER_TEMP/d4-08-build/MyTodo-D408-Candidate.exe" --d408-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d4-08-build/build.log"

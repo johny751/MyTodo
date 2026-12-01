@@ -8,6 +8,7 @@ on:
       - tests/d4-09/windows/build-debugger.mjs
       - tests/d4-09/windows/run-debugger.mjs
       - tests/d4-09/windows/prepare-heap-probe.mjs
+      - tests/d4-09/windows/prepare-drag-test.mjs
       - scripts/build-windows.mjs
       - tests/d4-09/windows/legacy-drag-diagnostics.ps1
   workflow_dispatch:
@@ -34,9 +35,14 @@ jobs:
           node-version: '24'
       - name: Exact source and preserved baseline admission
         run: node tests/d4-09/scope.mjs
+      - name: Prepare hosted adapters for deferred detail commands
+        run: node tests/d4-09/windows/prepare-drag-test.mjs d409 "$env:RUNNER_TEMP/d409-drag-test-d409-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Build the actual candidate with matching source symbols
         id: product
         shell: pwsh
+        env:
+          GX_D409_DRAG_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/drag-test.c
+          GX_D409_DETAIL_TEST_SOURCE: ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/detail.c
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/d409-debug-product" | Out-Null
           node scripts/build-windows.mjs "$env:RUNNER_TEMP/d409-debug-product/MyTodo-D408-Candidate.exe" --d408-candidate 2>&1 | Tee-Object "$env:RUNNER_TEMP/d409-debug-product/build.log"
@@ -281,6 +287,7 @@ jobs:
           path: |
             ${{ runner.temp }}/d409-debug-product/
             ${{ runner.temp }}/d409-debug-observer/
+            ${{ runner.temp }}/d409-drag-test-d409-${{ github.run_id }}-${{ github.run_attempt }}/
             ${{ runner.temp }}/d4-09-debug-original/
             ${{ runner.temp }}/d409-debugger-evidence-*/
             ${{ runner.temp }}/d409-heap-probe/

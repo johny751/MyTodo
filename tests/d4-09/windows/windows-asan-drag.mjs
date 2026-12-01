@@ -36,32 +36,43 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const hash = async file => { const digest = createHash('sha256'); for await (const chunk of createReadStream(file)) digest.update(chunk); return digest.digest('hex'); };
 const dragTestDirectory = path.join(temp, `d409-drag-test-${variant}-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`);
 const dragTestSource = await fs.realpath(path.join(dragTestDirectory, 'drag-test.c'));
+const detailTestSource = await fs.realpath(path.join(dragTestDirectory, 'detail.c'));
 const dragTestReceiptPath = await fs.realpath(path.join(dragTestDirectory, 'source-receipt.json'));
 await noLinks(dragTestSource, temp);
+await noLinks(detailTestSource, temp);
 await noLinks(dragTestReceiptPath, temp);
-const dragTestBytes = await fs.readFile(dragTestSource), dragTestReceiptBytes = await fs.readFile(dragTestReceiptPath);
+const dragTestBytes = await fs.readFile(dragTestSource), detailTestBytes = await fs.readFile(detailTestSource);
+const dragTestReceiptBytes = await fs.readFile(dragTestReceiptPath);
 const dragTestReceipt = JSON.parse(dragTestReceiptBytes.toString('utf8'));
 const frozenDragTestSha256 = 'efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b';
 const frozenDragTest = await fs.readFile(path.join(native, 'drag-test.c'));
 need(sha(frozenDragTest) === frozenDragTestSha256, 'Frozen original drag-test source changed');
 need(sha(execFileSync('git', ['show', '7c217d8779ccf21e13733b28868e015e9cfd693a:windows/drag-test.c'], {cwd: root})) === frozenDragTestSha256,
   'Generated adapter must use the accepted frozen drag-test blob');
+const frozenDetailTest = await fs.readFile(path.join(native, 'detail.c'));
+need(sha(execFileSync('git', ['show', 'HEAD:windows/detail.c'], {cwd: root})) === sha(frozenDetailTest)
+  && dragTestReceipt.frozenDetailSourceSha256 === sha(frozenDetailTest),
+  'Generated adapter must use the exact Actions detail-test source');
 need(dragTestReceipt.kind === 'd409-frozen-detail-button-test-adapter' && dragTestReceipt.variant === variant
   && dragTestReceipt.workflowName === env.GITHUB_WORKFLOW && dragTestReceipt.sourceSha === env.GITHUB_SHA
   && String(dragTestReceipt.runId) === env.GITHUB_RUN_ID && String(dragTestReceipt.runAttempt) === env.GITHUB_RUN_ATTEMPT
   && dragTestReceipt.frozenSourceSha256 === frozenDragTestSha256
   && path.resolve(dragTestReceipt.adaptedSourcePath).toLowerCase() === dragTestSource.toLowerCase()
   && dragTestReceipt.adaptedSourceSha256 === sha(dragTestBytes)
+  && path.resolve(dragTestReceipt.adaptedDetailSourcePath).toLowerCase() === detailTestSource.toLowerCase()
+  && dragTestReceipt.adaptedDetailSourceSha256 === sha(detailTestBytes)
   && dragTestReceipt.originalAssertionsPreserved === true && dragTestReceipt.productLogicModified === false
   && dragTestReceipt.originalSourceModified === false,
   'Generated test adapter receipt does not match the exact source and Actions run');
 const dragTestAdapter = {variant, sourceSha: env.GITHUB_SHA, runId: env.GITHUB_RUN_ID, runAttempt: env.GITHUB_RUN_ATTEMPT,
   frozenSourceSha256: frozenDragTestSha256, adaptedSourcePath: dragTestSource, adaptedSourceSha256: sha(dragTestBytes),
+  frozenDetailSourceSha256: dragTestReceipt.frozenDetailSourceSha256,
+  adaptedDetailSourcePath: detailTestSource, adaptedDetailSourceSha256: sha(detailTestBytes),
   sourceReceiptPath: dragTestReceiptPath, sourceReceiptSha256: sha(dragTestReceiptBytes)};
 const builderFile = path.join(root, 'scripts/build-windows.mjs');
 const builderHash = await hash(builderFile);
 // A changed standard builder invalidates this mirrored input/flag contract; review, never auto-adapt.
-need(builderHash === 'da91b423f0cb8c81e599de3b938a3da7c78c131d0ab8eab5f1ad0b743c8f6ca6', 'Reviewed Windows builder source hash required before diagnostics');
+need(builderHash === 'b3e2bc0a78df41b7c7f52f2fa0f4ca3cba99e531f196b017651db40e9314939f', 'Reviewed Windows builder source hash required before diagnostics');
 const originalExeHash = await hash(originalExe), originalReportRaw = await fs.readFile(originalReportPath), original = JSON.parse(originalReportRaw);
 const originalBuildReceiptPath = await fs.realpath(originalExe + (variant === 'd409' ? '.build.json' : '.drag-test-adapter.json'));
 await noLinks(originalBuildReceiptPath, temp);
@@ -71,8 +82,9 @@ need(originalBuildReceipt.sourceSha === env.GITHUB_SHA && String(originalBuildRe
   && String(originalBuildReceipt.runAttempt) === env.GITHUB_RUN_ATTEMPT
   && originalBuildReceipt.executable?.sha256 === originalExeHash
   && originalBuildReceipt.dragTestAdapter?.adaptedSourceSha256 === dragTestAdapter.adaptedSourceSha256
+  && originalBuildReceipt.dragTestAdapter?.adaptedDetailSourceSha256 === dragTestAdapter.adaptedDetailSourceSha256
   && originalBuildReceipt.dragTestAdapter?.sourceReceiptSha256 === dragTestAdapter.sourceReceiptSha256,
-  'Standard executable receipt does not bind the exact generated drag-test adapter');
+  'Standard executable receipt does not bind the exact generated drag/detail test adapters');
 const fixedIterations = 20;
 need(original.schema === 1 && original.suite === 'D4-04 native candidate' && original.productionAdmission === false && original.executedOn === 'GitHub Actions windows runner', 'Original isolated nine-suite schema required');
 need(original.sourceSha === env.GITHUB_SHA && String(original.runId) === env.GITHUB_RUN_ID && String(original.runAttempt) === env.GITHUB_RUN_ATTEMPT, 'Original report source/run/attempt mismatch');
@@ -170,7 +182,7 @@ try {
     '/TC','/O1','/MT','/utf-8','/W3','/D_CRT_SECURE_NO_WARNINGS','/DSQLITE_ENABLE_JSON1','/DSQLITE_THREADSAFE=1','/DSQLITE_DEFAULT_CACHE_SIZE=-1024','/DSQLITE_OMIT_LOAD_EXTENSION',
     '/I' + path.join(vc, 'include'), ...['ucrt','shared','um'].map(x => '/I' + path.join(sdk, 'Include', sv, x)), '/I' + native, '/I' + path.join(native, 'vendor/zlib'),
     '/fsanitize=address','/Zi','/Fd:' + path.join(build, 'compiler.pdb'), '/Fo:' + path.join(build, 'objects') + '/', '/Fe:' + exe,
-    ...sources.map(x => x === 'drag-test.c' ? dragTestSource : path.join(native, x)), '/link', resource, '/SUBSYSTEM:WINDOWS','/DYNAMICBASE','/NXCOMPAT','/OPT:REF','/OPT:ICF',
+    ...sources.map(x => x === 'drag-test.c' ? dragTestSource : x === 'detail.c' ? detailTestSource : path.join(native, x)), '/link', resource, '/SUBSYSTEM:WINDOWS','/DYNAMICBASE','/NXCOMPAT','/OPT:REF','/OPT:ICF',
     '/DEBUG','/INCREMENTAL:NO','/PDB:' + path.join(build, 'diagnostic.pdb'),
     '/LIBPATH:' + path.join(vc, 'lib/x64'), '/LIBPATH:' + path.join(sdk, 'Lib', sv, 'ucrt/x64'), '/LIBPATH:' + path.join(sdk, 'Lib', sv, 'um/x64'),
     'user32.lib','gdi32.lib','comctl32.lib','comdlg32.lib','shell32.lib','ole32.lib','winhttp.lib','crypt32.lib','advapi32.lib','psapi.lib','uxtheme.lib','normaliz.lib','uuid.lib', ...(d408 ? ['gdiplus.lib'] : [])];
@@ -178,7 +190,7 @@ try {
   for (const key of ['CL','_CL_','LINK','ASAN_OPTIONS','ASAN_SAVE_DUMPS','ASAN_SYMBOLIZER_PATH','ASAN_WIN_CONTINUE_ON_INTERCEPTION_FAILURE','_NT_SYMBOL_PATH','_NT_ALT_SYMBOL_PATH']) delete childEnv[key];
   receipt.environmentOverrides = {PATHPrepended: [bin, path.dirname(symbolizer)], removed: ['CL','_CL_','LINK','ASAN_OPTIONS','ASAN_SAVE_DUMPS','ASAN_SYMBOLIZER_PATH','ASAN_WIN_CONTINUE_ON_INTERCEPTION_FAILURE','_NT_SYMBOL_PATH','_NT_ALT_SYMBOL_PATH'], processOnly: true};
   receipt.buildContract = {sources, standardOptimization: '/O1', standardCRT: '/MT', standardBuilderSha256: builderHash,
-    dragTestSourceSha256: dragTestAdapter.adaptedSourceSha256,
+    dragTestSourceSha256: dragTestAdapter.adaptedSourceSha256, detailTestSourceSha256: dragTestAdapter.adaptedDetailSourceSha256,
     differences: ['/fsanitize=address','/Zi','/DEBUG','/INCREMENTAL:NO (required by ASan)','isolated /Fo /Fe /Fd /PDB resource and runtime locations'], additionalProductDefines: false};
   need(succeeded(await command('resource-build', rc, ['/nologo','/fo',resource,path.join(native, 'GxTodo.rc')], native, childEnv, 120000)), 'Resource build failed');
   need(succeeded(await command('asan-build', cl, compileArgs, native, childEnv, 600000)), 'ASan compilation/link failed');
@@ -216,6 +228,7 @@ finally {
     need(git(['status','--porcelain','--untracked-files=no']).trim() === '' && git(['rev-parse','HEAD']).trim() === env.GITHUB_SHA, 'Tracked source changed');
     need(await hash(builderFile) === builderHash, 'Standard builder changed');
     need(await hash(dragTestSource) === dragTestAdapter.adaptedSourceSha256
+      && await hash(detailTestSource) === dragTestAdapter.adaptedDetailSourceSha256
       && await hash(dragTestReceiptPath) === dragTestAdapter.sourceReceiptSha256, 'Generated test adapter changed');
     for (const input of receipt.inputs) need(await hash(path.join(root, input.path)) === input.sha256, 'Source bytes changed: ' + input.path);
   } catch (error) { receipt.errors.push(String(error)); }
