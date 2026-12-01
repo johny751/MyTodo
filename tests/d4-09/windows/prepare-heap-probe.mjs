@@ -13,8 +13,10 @@ const mouseBackMessages = args.includes('--mouse-back-messages');
 const directBackCall = args.includes('--direct-back-call');
 const probeEveryVerify = args.includes('--probe-every-verify');
 const debugCrtChecks = args.includes('--debug-crt-checks');
+const debugCrtCheckAlways = args.includes('--debug-crt-check-always');
 assert.ok(!(mouseBackMessages && directBackCall), 'Select only one Back route');
 assert.ok(!debugCrtChecks || (mouseBackMessages && probeEveryVerify), 'Debug CRT checks require the per-assertion mouse-message variant');
+assert.ok(!debugCrtCheckAlways || debugCrtChecks, 'Check-always mode requires the Debug CRT variant');
 const outputArgument = args.find(argument => !argument.startsWith('--')) || '';
 const output = path.resolve(outputArgument);
 const expectedSourceHash = 'efcc5f3beb60721349730e0675a998a2e42cdd19a62536400e501d80ab8e020b';
@@ -53,8 +55,9 @@ const newline = original.includes(Buffer.from('\r\n')) ? '\r\n' : '\n';
 const memoryProbeHeader = debugCrtChecks ? '#include <crtdbg.h>' : '#include <malloc.h>';
 const memoryProbeKind = debugCrtChecks ? 'CRT' : 'HEAP';
 const memoryProbeFailureCode = debugCrtChecks ? '0xD4090002' : '0xD4090001';
+const crtCheckFlags = debugCrtCheckAlways ? '|_CRTDBG_CHECK_ALWAYS_DF' : '';
 const memoryProbeSetup = debugCrtChecks
-  ? 'static int d409CrtConfigured;static void d409_configure_crt_heap(void){if(d409CrtConfigured)return;_CrtSetReportMode(_CRT_WARN,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_WARN,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ERROR,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ERROR,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ASSERT,_CRTDBG_FILE_STDERR);int flags=_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);_CrtSetDbgFlag(flags|_CRTDBG_ALLOC_MEM_DF);d409CrtConfigured=1;}'
+  ? `static int d409CrtConfigured;static void d409_configure_crt_heap(void){if(d409CrtConfigured)return;_CrtSetReportMode(_CRT_WARN,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_WARN,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ERROR,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ERROR,_CRTDBG_FILE_STDERR);_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ASSERT,_CRTDBG_FILE_STDERR);int flags=_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG);_CrtSetDbgFlag(flags|_CRTDBG_ALLOC_MEM_DF${crtCheckFlags});d409CrtConfigured=1;}`
   : 'static void d409_configure_crt_heap(void){}';
 const memoryProbeCheck = debugCrtChecks ? '_CrtCheckMemory()' : 'HeapValidate((HANDLE)_get_heap_handle(),0,0)';
 function replaceOnce(needle, replacement, label) {
@@ -170,8 +173,10 @@ fs.writeFileSync(adaptedGuiPath, adaptedGuiBytes, {flag: 'wx'});
 fs.writeFileSync(adaptedDetailPath, adaptedDetailBytes, {flag: 'wx'});
 const receipt = {
   schemaVersion: 1,
-  kind: debugCrtChecks ? 'd409-temporary-debug-crt-checkpoints' : 'd409-temporary-crt-heap-checkpoints',
+  kind: debugCrtCheckAlways ? 'd409-temporary-debug-crt-check-always' : debugCrtChecks ? 'd409-temporary-debug-crt-checkpoints' : 'd409-temporary-crt-heap-checkpoints',
   debugCrtChecks,
+  debugCrtCheckAlways,
+  crtCheckFlags: debugCrtChecks ? ['_CRTDBG_ALLOC_MEM_DF', ...(debugCrtCheckAlways ? ['_CRTDBG_CHECK_ALWAYS_DF'] : [])] : [],
   sourceSha: e.GITHUB_SHA,
   frozenSourcePath: 'windows/drag-test.c',
   frozenSourceBytes: original.length,
@@ -197,7 +202,7 @@ const receipt = {
   guiProbeArming: 'D409_HEAP_TRACE=1 && D409_HEAP_PROBE_ARMED=1',
   backInputRoute: mouseBackMessages ? 'WM_LBUTTONDOWN+WM_LBUTTONUP'
     : directBackCall ? 'detail_save(0)+ui_back() direct call' : 'BM_CLICK',
-  probeFrequency: probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
+  probeFrequency: debugCrtCheckAlways ? 'every CRT allocation/free and every verify after Back fixture arming' : probeEveryVerify ? 'every verify after Back fixture arming' : 'fixed Back and reset boundaries',
   failFastExitCode: memoryProbeFailureCode,
   checkpoints: [
     'before-parent-open', 'after-parent-open', 'after-parent-replaced-by-child',

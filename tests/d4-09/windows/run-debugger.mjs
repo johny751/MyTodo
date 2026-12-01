@@ -17,7 +17,7 @@ const temp=fs.realpathSync(e.RUNNER_TEMP);
 function existing(p){const full=fs.realpathSync(p);assert.ok(full.toLowerCase().startsWith(temp.toLowerCase()+path.sep));let cur=full;while(cur.toLowerCase()!==temp.toLowerCase()){assert.equal(fs.lstatSync(cur).isSymbolicLink(),false);cur=path.dirname(cur);}return full;}
 const exe=existing(exeArg),debuggerExe=existing(debuggerArg),originalPath=existing(originalArg);
 const output=path.resolve(outputArg);assert.equal(path.dirname(output).toLowerCase(),temp.toLowerCase());
-assert.match(path.basename(output),/^d409-debugger-evidence-(?:(?:heap-probe(?:-mouse)?|heap-assertion|direct-back|heap-crt)-)?[0-9]+-[0-9]+$/);
+assert.match(path.basename(output),/^d409-debugger-evidence-(?:(?:heap-probe(?:-mouse)?|heap-assertion|direct-back|heap-crt(?:-always)?)-)?[0-9]+-[0-9]+$/);
 assert.equal(fs.existsSync(output),false);fs.mkdirSync(output);
 const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const original=JSON.parse(fs.readFileSync(originalPath));
@@ -32,8 +32,13 @@ assert.equal(build.debugSymbols?.externalDebuggerOnly,true);
 const diagnosticTestSource=build.diagnosticTestSource||null;
 assert.equal(Boolean(diagnosticTestSource),e.D409_HEAP_TRACE==='1');
 if(diagnosticTestSource){
-  assert.ok(['d409-temporary-crt-heap-checkpoints','d409-temporary-debug-crt-checkpoints'].includes(diagnosticTestSource.kind));
+  assert.ok(['d409-temporary-crt-heap-checkpoints','d409-temporary-debug-crt-checkpoints','d409-temporary-debug-crt-check-always'].includes(diagnosticTestSource.kind));
   assert.equal(Boolean(diagnosticTestSource.debugCrtChecks),e.D409_CRT_CHECKS==='1');
+  assert.equal(Boolean(diagnosticTestSource.debugCrtCheckAlways),e.D409_CRT_CHECK_ALWAYS==='1');
+  const expectedCrtCheckFlags=diagnosticTestSource.debugCrtChecks
+    ? ['_CRTDBG_ALLOC_MEM_DF',...(diagnosticTestSource.debugCrtCheckAlways?['_CRTDBG_CHECK_ALWAYS_DF']:[])]
+    : [];
+  assert.deepEqual(diagnosticTestSource.crtCheckFlags,expectedCrtCheckFlags);
   assert.equal(diagnosticTestSource.sourceSha,e.GITHUB_SHA);
   assert.equal(diagnosticTestSource.originalSourceModified,false);
   assert.equal(diagnosticTestSource.frozenSourceSha256,hash(path.join(root,'windows/drag-test.c')));
@@ -44,9 +49,10 @@ if(diagnosticTestSource){
     assert.equal(build.debugCrt?.runtimeLibrary,'/MTd');
     assert.equal(build.debugCrt?.allocationMapMacro,'_CRTDBG_MAP_ALLOC');
     assert.equal(build.debugCrt?.forcedInclude,'crtdbg.h');
+    assert.equal(Boolean(build.debugCrt?.checkAlways),diagnosticTestSource.debugCrtCheckAlways);
   }
   assert.ok(['BM_CLICK','WM_LBUTTONDOWN+WM_LBUTTONUP','detail_save(0)+ui_back() direct call'].includes(diagnosticTestSource.backInputRoute));
-  assert.ok(['fixed Back and reset boundaries','every verify after Back fixture arming'].includes(diagnosticTestSource.probeFrequency));
+  assert.ok(['fixed Back and reset boundaries','every verify after Back fixture arming','every CRT allocation/free and every verify after Back fixture arming'].includes(diagnosticTestSource.probeFrequency));
 }
 const report={schemaVersion:1,kind:'external-debugger-original-legacy-drag',sourceSha:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,
   startedAtUtc:new Date().toISOString(),completedAtUtc:null,requestedIterations:20,executedIterations:0,

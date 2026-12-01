@@ -139,3 +139,13 @@ SHA `a476c729d6d6523b25cdb6a265552846e74b94f3` 的官方 Windows 诊断 artifact
 在现有逐断言鼠标消息变体上新增 hosted-only Debug CRT 构建，隔离使用 /MTd、_CRTDBG_MAP_ALLOC 和 /FIcrtdbg.h，在 Back fixture 激活后对每条断言执行 _CrtCheckMemory。标准候选及既有 /MT 检查点构建不改变。构建回执绑定适配测试源、GUI 和详情源哈希，诊断输出保留逐次检查状态与匹配 PDB。
 
 静态检查已完成：Node 语法通过；ruamel.yaml 以 YAML 1.2 解析工作流成功，31 个步骤 ID 唯一；git diff --check 通过。Debug CRT 编译和运行尚未执行，等待新 SHA 的 GitHub Actions。无结果前不确定首次损坏位置。
+
+## 2026-12-01 — cd82229 Debug CRT 逐断言独立读回
+
+SHA `cd82229cb7594ba09770057ff1c890c09cb7353d` 的 Windows 诊断 artifact `15434159566` 已通过 GitHub 官方 SHA-256 和 ZIP CRC。隔离 `/MTd` Debug CRT 构建成功，九套原生回归全部通过，EXE/PDB 在 20/20 轮中匹配。固定旧拖动 20/20 轮均以 `0xC0000374` 退出。仅 9 轮产生 `_CrtCheckMemory` 检查回执，共 237 条，全部为 valid；未观测到 CRT corruption，也未定位首次损坏边界。完整独立读回保存在 `evidence-readbacks/D409-cd82229-46535992452-debug-crt-readback.json`。
+
+同 SHA 的 Windows D409 UI 在 96 DPI 的 N409-12 长备注快照阶段遇到 `WM_GETTEXT`（消息 13）两秒超时，144 DPI 的 24/24 项通过，两种 DPI 的计时历史各 10/10。15ff62c 的同类 96 DPI 报告为 23/24，失败原因是 `Text read timeout`，窗口文本和清理快照均超时。驱动等待上限由 2 秒调至 5 秒，等待新的同 SHA Actions 验证。
+
+后续 hosted-only 对照在逐断言 Debug CRT 测试变体上单独启用 `_CRTDBG_CHECK_ALWAYS_DF`，使 CRT 在每次分配和释放时检查堆。保留 `/MTd`、冻结产品/GUI/详情源码及匹配 PDB。该次只改变自动检查频率，暂不启用延迟释放，以便把结果归因到分配/释放边界检查。
+
+15ff62c 的复核也确认 96 DPI N409-12 原始报告为 23/24，失败消息是 `Text read timeout: 2687558 msg=13`，清理阶段的另一个窗口文本读取也超时。144 DPI 为 24/24。失败报告、窗口读回和截图仍保存在对应的官方归档中。5 秒读取上限尚待新 SHA 验证。

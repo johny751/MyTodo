@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 18745,
-      "sha256": "bae193633dd73b9f8aa3c309df1aae69df684e660d387c768002a5c8deb2c43c",
+      "bytes": 21530,
+      "sha256": "5043cba21301c1e6c6060d14b1dfa4a9dcf61275967d99119996ed72712acc7d",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 22966,
-      "sha256": "72a11d9d1414f75c0fdb5f61aab2e2f3b195611feb95b9792c555c97bc46f9a2",
+      "bytes": 24595,
+      "sha256": "7805effe52cd91b7538fc5c7d364c448b5acf84d7cc07de0593bf79638d6bddf",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -357,8 +357,8 @@
     },
     {
       "path": "scripts/build-windows.mjs",
-      "bytes": 11819,
-      "sha256": "b56fcd349d23a7131f3f04718147957869a8518e6f934ebeb5bba673b41aaed5",
+      "bytes": 11922,
+      "sha256": "61ac9af0f76d8761d4a0aaff3cce559ef5bbfa93ae059870da83177bc215ff3f",
       "reason": "Candidate version identity, historical metadata or UI compilation wiring; original business seams protected"
     },
     {
@@ -508,7 +508,7 @@
     {
       "path": "tests/d4-09/windows/NativeUiDriver.cs",
       "bytes": 22639,
-      "sha256": "1ec20449fcc519f4265108c5f4e559778122d913abbc151ff777db146babad9d",
+      "sha256": "076ef513dd875ece3a411d0bdeffa9919f9c4dec6fd8961bb39e50a14eadb566",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -579,8 +579,8 @@
     },
     {
       "path": "tests/d4-09/windows/prepare-heap-probe.mjs",
-      "bytes": 14925,
-      "sha256": "bfd462d6b37a42f0f296d71d48758ef707d99c89aa07b26f032984f31f8bb5fd",
+      "bytes": 15500,
+      "sha256": "c298b1002ce0950463575b77d7ce399f5d49239849e91077efad81d5beef59fd",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -591,8 +591,8 @@
     },
     {
       "path": "tests/d4-09/windows/run-debugger.mjs",
-      "bytes": 9792,
-      "sha256": "46d71e502ef6684ccfdd82c9d5cf2b6d60380d2ac70215286c78424383c6df70",
+      "bytes": 10371,
+      "sha256": "202a328dbd52ddbbab0cb806beef399328bcc019906f14759fd7ab3789f60191",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -604,7 +604,7 @@
     {
       "path": "tests/d4-09/windows/windows-asan-drag.mjs",
       "bytes": 20841,
-      "sha256": "b648940deda4287f8dce85b17e992fc33473d187dc9958fc072c70c878733f3b",
+      "sha256": "447e46e08853d74c1b532db3bded24da61baac2510e55f2865d6dee1b26147b4",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {

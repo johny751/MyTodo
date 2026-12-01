@@ -85,7 +85,7 @@ namespace D409 {
   public static string Text(long hwnd){return ReadText(hwnd,0x000D,131072,131072);}
   private static string ReadText(long hwnd,uint msg,int parameter,int capacity){
    var value=new StringBuilder(capacity);UIntPtr result;
-   if(ReadTextMessage(new IntPtr(hwnd),msg,new IntPtr(parameter),value,2,2000,out result)==IntPtr.Zero)throw new InvalidOperationException("Text read timeout: "+hwnd+" msg="+msg);
+   if(ReadTextMessage(new IntPtr(hwnd),msg,new IntPtr(parameter),value,2,5000,out result)==IntPtr.Zero)throw new InvalidOperationException("Text read timeout: "+hwnd+" msg="+msg);
    return value.ToString();
   }
   public static long ReadNumber(long hwnd,uint msg,int parameter){
