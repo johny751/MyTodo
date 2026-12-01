@@ -66,16 +66,17 @@ if(kind==='d403'){
         if(!tagToProjectFocusHandoff)SystemClock.sleep(200);
         float[] p=point(selector,false);
         JSONObject targetBefore=null;
+        String templateId=null;
         if(templateRestoreProbe){
             targetBefore=(JSONObject)js("(function(){var e=document.querySelector("+JSONObject.quote(selector)+"),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),a=hit&&hit.closest('[data-action]');return {route:D4Prototype.getRoute(),id:e.dataset.id||null,connected:e.isConnected,disabled:!!e.disabled,visible:!!(r.width&&r.height),hitMatches:!!hit&&(hit===e||e.contains(hit)),hitAction:a&&a.dataset.action||null,hitId:a&&a.dataset.id||null,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom}};})()");
-            String templateId=targetBefore.getString("id");
+            templateId=targetBefore.getString("id");
             js("(function(){var rows=[],types=['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click'];function sample(e){if(rows.length>=32)return;var target=e.target,action=target.closest&&target.closest('[data-action]'),touch=e.changedTouches&&e.changedTouches[0];rows.push({type:e.type,trusted:e.isTrusted,action:action&&action.dataset.action||null,id:action&&action.dataset.id||null,target:target.tagName,pointerType:e.pointerType||null,x:Number.isFinite(e.clientX)?e.clientX:touch?touch.clientX:null,y:Number.isFinite(e.clientY)?e.clientY:touch?touch.clientY:null,performanceMillis:performance.now()});}types.forEach(t=>document.addEventListener(t,sample,true));window.__d409TemplateRestoreTapTrace={read:()=>rows,dispose:()=>types.forEach(t=>document.removeEventListener(t,sample,true))};return true;})()");
         }
         gesture(p[0],p[1],p[0],p[1],templateRestoreProbe?60:0,0);settle();
         if(templateRestoreProbe){
             Object trace=js("(function(){var t=window.__d409TemplateRestoreTapTrace;if(!t)return null;var rows=t.read();t.dispose();delete window.__d409TemplateRestoreTapTrace;return rows;})()");
             JSONObject targetAfter=(JSONObject)js("(function(){var e=document.querySelector("+JSONObject.quote(selector)+"),t=D4Prototype.repo.demo.templates.find(t=>t.id==="+JSONObject.quote(templateId)+");return {route:D4Prototype.getRoute(),connected:!!e,archived:t?!!t.archived:null,enabled:t?!!t.enabled:null};})()");
-            write("d403-template-restore-tap.json",new JSONObject().put("selector",selector).put("targetBefore",targetBefore).put("targetAfter",targetAfter).put("holdMs",60).put("domEvents",trace));
+            write("d403-template-restore-tap.json",new JSONObject().put("selector",selector).put("targetBefore",targetBefore).put("targetAfter",targetAfter).put("holdMs",60).put("domEvents",trace).toString(2));
         }
     }`;
  if(adapted.split(originalTap).length!==2)throw Error('Frozen Android tap-helper seam changed');

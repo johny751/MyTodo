@@ -159,8 +159,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
-      "bytes": 10931,
-      "sha256": "15616eb47ed9fd2445814621ca42c169623da71478ab5cb0e0008b764861d37b",
+      "bytes": 11745,
+      "sha256": "65fad45590de3dd08bb80b629c53f71399fb71b6c371b9cd3a7a4a4def06b766",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -447,8 +447,8 @@
     },
     {
       "path": "tests/d4-09/legacy-android-build.mjs",
-      "bytes": 17347,
-      "sha256": "597493460fe01e1e4b7db020a65430a4802d1f7c0e788978997b4d3d69f51419",
+      "bytes": 17384,
+      "sha256": "dedc17053125fba39f44bed4e0205195be245e882a7593f31f7255db9851bb06",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
