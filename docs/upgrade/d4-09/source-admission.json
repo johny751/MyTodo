@@ -153,14 +153,14 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 33378,
-      "sha256": "41beeb9a37cff6df959414daa309101d582350ba9a71d5d8b12d0c2b542089c8",
+      "bytes": 34600,
+      "sha256": "61fa1c559b3697a024003a7378c4522ca33831114223e6ec788f49514187e57d",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
       "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
-      "bytes": 8670,
-      "sha256": "faba1fe9738d8faec0ba27cafaf8b8318ec46ce0bb90e3c429d06bcf407126ee",
+      "bytes": 9414,
+      "sha256": "0915df20630851da50a55495fe009fe169c71817b0903e426a9a2b770c4603d2",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -663,8 +663,8 @@
     },
     {
       "path": "windows/detail.c",
-      "bytes": 50744,
-      "sha256": "af52049fea57e51a8eccbdd443bab27fdfe5af042b6fe20c1c62f36d0eb3d7d7",
+      "bytes": 51431,
+      "sha256": "aeede529de3c21fe6351a1fdad957771877c1c784a42be110d3e1156fdb1681b",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
     },
     {
@@ -675,14 +675,14 @@
     },
     {
       "path": "windows/theme.c",
-      "bytes": 21588,
-      "sha256": "ba8b65b6aff8d33821f93f2f3049c8acb4147be2dd75d4408033e8f3a616733d",
+      "bytes": 21644,
+      "sha256": "680c8d509a54589a36be560ea524bb0f97feee0a3398f098036c9ed9febbb8d3",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
     },
     {
       "path": "windows/ui.h",
-      "bytes": 6313,
-      "sha256": "1c5c7f380bce3c20889a26fe707f1af63351d19f97428fba341e93656c8e69c0",
+      "bytes": 6363,
+      "sha256": "10d4665f9e004ed03a05ea8da1b7edf118d2e1c1170aeb17e0b8fdfac577c637",
       "reason": "Authorized Win32 native layout and visual presentation; original business operations and embedded regressions protected"
     }
   ],

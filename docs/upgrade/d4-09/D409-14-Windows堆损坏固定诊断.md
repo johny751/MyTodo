@@ -194,3 +194,11 @@ Windows 诊断 `46604715431/a1` 官方 artifact `15469491020` 为 118,278,920 by
 该次 `SymGetModuleBase64` 对崩溃帧均未返回基址，按异常地址查询 `SymGetModuleInfo64` 得到 Win32 错误 126。官方调试事件同时明确记录已加载 `user32.dll` 的基址和映像大小，异常 RIP 位于该模块映像范围内。此前按查询返回的零基址执行的基址查询没有测试已记录的真实模块基址。因此本轮指出的是模块范围映射路径不一致，尚未解析到产品栈帧或首次堆损坏位置。
 
 下一版诊断器保存加载事件中的有效模块区间，在异常帧和 `StackWalk64` 模块回调中将地址映射到已记录基址，并查询该真实基址的模块信息。仍保留原五轮、转储、匹配 PDB 和 IFEO 精确恢复条件。此项仅为 hosted debugger 诊断改动，尚待下一 SHA Actions 验证。
+
+## 2026-12-01 — d7211e3 PageHeap 调用栈读回与按钮修复候选
+
+Windows 诊断 `46617231756/a1` 的官方 artifact `15472624387` 为 117,803,847 字节，官方 SHA-256 与本地文件一致，5172 个 ZIP 条目的 CRC 全部通过。PageHeap 五轮均实际执行，五轮都以 `0xC0000005` 退出，匹配 PDB 5/5，每轮保留两个转储和 42 帧。IFEO PageHeap 恢复、注册表恢复及诊断进程退出检查均通过，错误数为零。独立摘要位于 `work/d4-09/evidence-readbacks/D409-D7211E3-WINDOWS-PAGEHEAP-READBACK.json`。
+
+五轮栈均经过 `control_proc`（`theme.c:111`）、`selection_checks`（`drag-test.c:101`）和 `drag_regression`。触发断言是新详情替换旧详情后，通过 `BM_CLICK` 关闭新详情。证据支持按钮通知期间同步销毁详情窗格是主要假设，但尚未证明首次非法写入位置。
+
+当前未提交的 Windows 候选将按钮 ID 550 至 553 的返回、删除、关闭和面包屑命令先暂存，并在按钮默认过程 `DefSubclassProc` 返回后重放原始 `WM_COMMAND`。保存、添加子任务及表单控件命令保持原路径。该改动尚未编译或由 GitHub Actions 验证，旧候选失败仍保持打开。

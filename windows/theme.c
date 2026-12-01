@@ -107,7 +107,7 @@ static LRESULT CALLBACK control_proc(HWND h,UINT m,WPARAM w,LPARAM l,UINT_PTR id
  if(!wcscmp(cls,L"Edit")&&m==WM_PRINTCLIENT){RECT r;GetClientRect(h,&r);COLORREF bg=RGB(255,255,255);if(GetDlgCtrlID(h)==600&&app.editor){int q=(int)SendMessageW(app.editor->fields[4],CB_GETCURSEL,0,0);bg=app.editor->note?RGB(255,250,228):pale[max(0,min(3,q))];}fill((HDC)w,r,bg);r.left+=U(8);r.right-=U(8);wchar_t text[50001];GetWindowTextW(h,text,50001);DWORD style=(DWORD)GetWindowLongPtrW(h,GWL_STYLE);if(style&ES_PASSWORD)for(wchar_t*p=text;*p;p++)*p=L'●';if(!*text)SendMessageW(h,EM_GETCUEBANNER,(WPARAM)text,50001);text_rect((HDC)w,text,r,app.font,RGB(76,94,104),style&ES_MULTILINE?DT_WORDBREAK:DT_SINGLELINE|DT_VCENTER);return 0;}
  if(combo&&(m==WM_PAINT||m==WM_PRINTCLIENT)){PAINTSTRUCT ps;HDC dc=m==WM_PAINT?BeginPaint(h,&ps):(HDC)w;if(m==WM_PRINTCLIENT)SetPropW(h,L"GxPrinting",(HANDLE)1);combo_paint(h,dc);RemovePropW(h,L"GxPrinting");if(m==WM_PAINT)EndPaint(h,&ps);return 0;}
  if(m==WM_NCDESTROY){RemovePropW(h,L"GxHover");RemoveWindowSubclass(h,control_proc,id);}
- return DefSubclassProc(h,m,w,l);
+ LRESULT result=DefSubclassProc(h,m,w,l);detail_finish_deferred_command(h);return result;
 }
 HWND ui_control(HWND parent,const wchar_t*cls,const wchar_t*title,DWORD style,int id,int x,int y,int w,int h){
  int isbutton=!wcscmp(cls,L"BUTTON")&&!(style&BS_AUTOCHECKBOX)&&!(style&BS_AUTORADIOBUTTON);
