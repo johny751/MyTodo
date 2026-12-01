@@ -275,6 +275,14 @@ public final class D409UiInstrumentation extends Instrumentation {
         boolean accepted; try { accepted = getUiAutomation().injectInputEvent(event, false); } finally { event.recycle(); }
         events.put(new JSONObject().put("action", action).put("downTime", down).put("eventTime", at).put("dispatchReturnedAt", SystemClock.uptimeMillis()).put("x", x).put("y", y).put("accepted", accepted)); check(accepted, "device input accepted");
     }
+    void injectAt(long down, long eventTime, int action, float x, float y, JSONArray events) throws Exception {
+        long injectionStartedAt = SystemClock.uptimeMillis(); MotionEvent event = MotionEvent.obtain(down, eventTime, action, x, y, 0); event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        boolean accepted; try { accepted = getUiAutomation().injectInputEvent(event, false); } finally { event.recycle(); }
+        long dispatchReturnedAt = SystemClock.uptimeMillis();
+        events.put(new JSONObject().put("action", action).put("downTime", down).put("eventTime", eventTime).put("injectionStartedAt", injectionStartedAt)
+            .put("dispatchReturnedAt", dispatchReturnedAt).put("eventTimeLagMs", injectionStartedAt - eventTime).put("x", x).put("y", y).put("accepted", accepted));
+        check(accepted, "device input accepted");
+    }
     void physicalBack() throws Exception {
         if (mode.equals("gestural")) {
             Point screen=screenSize();gesture(screen.x - 2, screen.y * .62f, screen.x - 132, screen.y * .62f + 2, 320, "system-right-edge-back");
@@ -291,20 +299,21 @@ public final class D409UiInstrumentation extends Instrumentation {
         String name = String.format(Locale.ROOT, "%s-system-home-%04d", phase, sequence);
         write(new File(evidence, name + "-before-window.txt"), shell("dumpsys window"));
         try {
-            down = SystemClock.uptimeMillis(); inject(down, MotionEvent.ACTION_DOWN, x, startY, events);
+            down = SystemClock.uptimeMillis(); injectAt(down, down, MotionEvent.ACTION_DOWN, x, startY, events);
             // Space from the actual preceding dispatch: do not bunch overdue MOVE events into one millisecond.
             for (int i = 1; i <= steps; i++) {
                 SystemClock.sleep(interval);
                 float progress = i / (float) steps;
                 float easedProgress = progress * progress * progress;
                 float y = startY + (endY - startY) * easedProgress;
-                inject(down, MotionEvent.ACTION_MOVE, x, y, events);
+                injectAt(down, down + interval * i, MotionEvent.ACTION_MOVE, x, y, events);
             }
             SystemClock.sleep(interval);
-            inject(down, MotionEvent.ACTION_UP, x, endY, events); waitForIdleSync();
+            injectAt(down, down + interval * (steps + 1), MotionEvent.ACTION_UP, x, endY, events); waitForIdleSync();
         } finally {
             JSONObject receipt = identity().put("phase", phase).put("case", caseId).put("label", "system-bottom-home")
-                .put("requestedDurationMs", steps * interval + interval).put("minimumMoveSpacingMs", interval).put("minimumReleaseSpacingMs", interval).put("trajectory", "ease-in-cubic").put("catchUp", false)
+                .put("requestedDurationMs", steps * interval + interval).put("minimumMoveSpacingMs", interval).put("minimumReleaseSpacingMs", interval).put("trajectory", "ease-in-cubic")
+                .put("eventTimeSchedule", "fixed-16ms-from-down").put("dispatchSpacing", "wait-after-prior-dispatch-return").put("catchUp", false)
                 .put("inputAttempts", 1).put("keyeventFallback", false).put("events", events);
             if (events.length() >= 4) {
                 JSONObject first = events.getJSONObject(events.length() - 4), last = events.getJSONObject(events.length() - 2);
