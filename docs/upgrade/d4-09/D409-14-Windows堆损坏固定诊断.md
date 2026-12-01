@@ -210,3 +210,9 @@ Windows 诊断 `46712672652/a1` 对应 source `fea47367b1f36ca1b315d2b51e5cf2922
 启用 `_CRTDBG_CHECK_ALWAYS_DF` 的步骤请求 20 次，60 分钟步骤时限内执行 19 次。19 次都在 180 秒子进程时限结束，退出码为 `0x5B4`（`ERROR_TIMEOUT`）。每次冻结拖动测试第 95 项 `styled order actions undo without changing task fields` 明确失败，另外记录到 96 条 PASS。失败后的 `app.db.error` 为空。每轮仍继续到 `after-verify-097`，截至该处记录的所有 `_CrtCheckMemory` 检查点均为 `valid`，`crtCorruptionStage` 为空，随后在完成其余测试前超时。第 20 次没有启动，因为该步骤已达 60 分钟上限。
 
 该结果同时包含一项重复断言失败和后续子进程超时，不能简化为单纯运行变慢，也没有 CRT 堆损坏检测结果。失败发生在隔离的 `/MTd`、Check-Always 测试构建中，尚未查明断言失败与该诊断配置的关系。标准 Debug CRT 的 20/20 和 Full PageHeap 的 5/5 通过结果仍分别成立。没有证据定位首次非法写入位置，也不能据此认定原间歇性堆问题已解决。逐轮摘要与官方归档身份记录在 `work/d4-09/evidence-readbacks/fea47367b1f36ca1b315d2b51e5cf292258319d8/WINDOWS-CRT-READBACK.json`。
+
+## 2026-12-02 — 1ff4096 Android Home 调度停顿探测
+
+Candidate `46733430468/a1` 在 412px gestural 的 U08 失败，整体 31/32。独立读取官方 Android 归档后确认该手势的 12 个事件全部被系统接受，请求时长 176ms。412px 轮在 y=268 到 y=198 的末段出现 128ms 事件间隔，测得尾段速度约 875px/s，Activity 仍持有窗口焦点。相同提交的 360px gestural 轮该段用时 43ms，速度约 3,256px/s 并通过。屏幕尺寸与手势起终点配置一致，调度停顿是待验证因素，尚不能据此确认根因。
+
+下一候选只将十个 MOVE 点从线性采样改为 cubic ease-in 轨迹，末段加速。保留起终点、单次触摸序列、12 个事件、16ms 最低事件间隔、无补发和无按键回退。回执标记轨迹类型，独立校验器逐点验证采样坐标。修改仅在托管 UI 测试夹具中，产品代码未变。新 SHA Actions 读回之前，失败继续保持打开。

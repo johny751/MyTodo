@@ -36,6 +36,7 @@ function verifyGesturalHomeReceipt(phase) {
  assert.equal(receipt.requestedDurationMs,(receipt.events.length-1)*spacingMs);
  assert.equal(receipt.minimumMoveSpacingMs,spacingMs);
  assert.equal(receipt.minimumReleaseSpacingMs,spacingMs);
+ assert.equal(receipt.trajectory,'ease-in-cubic');
  assert.equal(receipt.catchUp,false);
  assert.equal(receipt.inputAttempts,1);
  assert.equal(receipt.keyeventFallback,false);
@@ -46,6 +47,11 @@ function verifyGesturalHomeReceipt(phase) {
  assert.ok(receipt.events.every(event=>event.dispatchReturnedAt>=event.eventTime),'dispatch return follows each event');
  assert.ok(receipt.events.every(event=>event.x===receipt.events[0].x),'one bottom-center x coordinate');
  assert.ok(receipt.events.slice(0,11).every((event,index,events)=>index===0||event.y<events[index-1].y),'continuous upward path');
+ const startY=receipt.events[0].y,endY=receipt.events[10].y;
+ for(let index=1;index<=10;index++){
+  const progress=index/10,expectedY=startY+(endY-startY)*progress**3;
+  assert.ok(Math.abs(receipt.events[index].y-expectedY)<1,'MOVE follows the recorded cubic acceleration path');
+ }
  for(let index=1;index<=10;index++)assert.ok(receipt.events[index].eventTime-receipt.events[index-1].dispatchReturnedAt>=spacingMs,'MOVE spacing follows the prior actual dispatch');
  assert.ok(receipt.events[11].eventTime-receipt.events[10].dispatchReturnedAt>=receipt.minimumReleaseSpacingMs,'UP follows the final MOVE by the recorded release spacing');
 }
