@@ -176,3 +176,13 @@ Windows 诊断 `46556500566/a1` 官方归档 SHA-256、ZIP CRC 及 3,882 个运�
 `46580826913/a1` 已终态 failure。该 SHA 的候选还在 Windows/Android 遗留回归上失败。诊断步骤虽然显示 GitHub Actions `conclusion=success`，但步骤配置了 `continue-on-error`。原始日志精确记录参数检查失败 `Full PageHeap diagnostics require the existing matching-symbol external debugger.`，源自参数必填检查，定位于调用处的 PowerShell 续行符遗漏。独立读取官方 artifact SHA-256 与 ZIP CRC 后，确认压缩包没有 PageHeap 输出目录、PageHeap manifest 或调试器报告。因此这次没有启动 PageHeap 拖动，也没有在 PageHeap 路径修改 IFEO。工作流已补上续行符。新 SHA Actions 需要验证实际参数绑定、五轮匹配 PDB 调试器报告和配置恢复回执。
 
 同 SHA Candidate `46580710483/a1` 的 Android UI 四配置为 31/32。唯一失败发生于 412px gestural 的 U08 system Home。全部 12 个物理 MotionEvent 被接受，但 Home 没有使 Activity 失去焦点。此前 `835d43c` 使用 16ms 间隔的 Home 输入回执通过，`659f107` 的 8ms 间隔虽被设备接受，却以更高速度发生此焦点失败。因此新候选恢复 16ms 步进，并在同源模拟器回归中重新核验实际 Home 回执。Android D408 通知原套件另有一次 `actions` 数组为 null 的历史失败，保留待复现与归因。
+
+## 2026-12-01 — 232431a PageHeap 异常仍未定位
+
+Windows 诊断 `46587634458/a1` 的官方 artifact `15457949690` SHA-256 为 `7847f82a867dfae8d52ec6484167e670b8089ba9c935bbaee8993b76dd81d72d`，ZIP CRC 通过。IFEO PageHeap 后备配置实际启用，外部调试器对固定拖动执行 5/5 次，均以 `0xC0000005` 退出；对应构建的产品 PDB 5/5 匹配，完整原生九套回归通过。每轮首发和再次派发访问冲突各生成转储。注册表恢复回执为 `restored=true`、错误数为 0，原 IFEO 键已删除并与运行前不存在状态一致。
+
+模块事件包含产品 EXE 和 user32.dll 的可用模块信息，产品 PDB 与行号均已加载。但五轮所有记录栈帧的 `module`、符号和源码行均为空；异常 RIP 为 `0x7ffcd92a1d61`，模块枚举中 user32.dll 基址为 `0x7ffcd9200000`。当前证据仍未解析到产品代码帧，不能据此归因或认定详情销毁流程为根因。逐轮事件与转储的独立摘要保存在 `work/d4-09/evidence-readbacks/232431a7f8-pageheap-readback.json`。候选的标准 D409 固定拖动另有 4/5 次通过、1/5 次访问冲突，Windows D409 UI 两种 DPI 各 24/24。
+
+## 2026-12-01 — 下一轮只读帧解析诊断
+
+下一轮将保留同一产品构建、PageHeap 配置与固定输入，只为每个异常帧增加模块基址解析结果和 DbgHelp 返回错误码，以区分模块地址查找失败与异常线程栈展开失败。继续保留 PDB 身份、转储、异常上下文和精确 IFEO 恢复校验，不改变产品源码或冻结的 drag-test。上述新增观测仍待同 SHA Actions 验证。

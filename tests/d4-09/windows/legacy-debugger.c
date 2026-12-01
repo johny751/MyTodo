@@ -80,17 +80,27 @@ static void load_module(HANDLE file,LPVOID base) {
     if (file) CloseHandle(file);
 }
 static void frame_event(unsigned index,DWORD64 address) {
-    IMAGEHLP_MODULE64 module={0};module.SizeOfStruct=sizeof(module);
+    IMAGEHLP_MODULE64 moduleByAddress={0},moduleByBase={0};
+    moduleByAddress.SizeOfStruct=sizeof(moduleByAddress);moduleByBase.SizeOfStruct=sizeof(moduleByBase);
     union { SYMBOL_INFO aligned; unsigned char bytes[sizeof(SYMBOL_INFO)+MAX_SYM_NAME]; } storage={0};
     SYMBOL_INFO *symbol=&storage.aligned;symbol->SizeOfStruct=sizeof(*symbol);symbol->MaxNameLen=MAX_SYM_NAME;
-    DWORD64 displacement=0;int hasSymbol=symbolReady&&SymFromAddr(target,address,&displacement,symbol);
-    /* Query after SymFromAddr has forced any deferred PDB load. */
-    int hasModule=symbolReady&&SymGetModuleInfo64(target,address,&module);
+    DWORD64 lookupBase=symbolReady?SymGetModuleBase64(target,address):0;
+    DWORD baseLookupError=!symbolReady?ERROR_NOT_SUPPORTED:lookupBase?ERROR_SUCCESS:GetLastError();
+    int hasModuleByAddress=symbolReady&&SymGetModuleInfo64(target,address,&moduleByAddress);
+    DWORD addressLookupError=!symbolReady?ERROR_NOT_SUPPORTED:hasModuleByAddress?ERROR_SUCCESS:GetLastError();
+    int hasModuleByBase=symbolReady&&lookupBase&&SymGetModuleInfo64(target,lookupBase,&moduleByBase);
+    DWORD moduleBaseLookupError=!symbolReady||!lookupBase?ERROR_NOT_SUPPORTED:hasModuleByBase?ERROR_SUCCESS:GetLastError();
+    int hasModule=hasModuleByBase||hasModuleByAddress;
+    IMAGEHLP_MODULE64 *module=hasModuleByBase?&moduleByBase:&moduleByAddress;
+    int productFrame=hasModule&&module->BaseOfImage==productImageBase;
+    DWORD64 displacement=0;int hasSymbol=productFrame&&SymFromAddr(target,address,&displacement,symbol);
+    DWORD symbolLookupError=!productFrame?ERROR_NOT_SUPPORTED:hasSymbol?ERROR_SUCCESS:GetLastError();
     IMAGEHLP_LINE64 line={0};line.SizeOfStruct=sizeof(line);DWORD lineOffset=0;
-    int hasLine=symbolReady&&SymGetLineFromAddr64(target,address,&lineOffset,&line);
+    int hasLine=productFrame&&SymGetLineFromAddr64(target,address,&lineOffset,&line);
+    DWORD lineLookupError=!productFrame?ERROR_NOT_SUPPORTED:hasLine?ERROR_SUCCESS:GetLastError();
     fprintf(events,"{\"type\":\"frame\",\"capture\":%u,\"index\":%u,\"pc\":\"0x%llx\",\"module\":",captureCount,index,(unsigned long long)address);
-    if(hasModule)quoted(module.ImageName);else fputs("null",events);
-    fprintf(events,",\"moduleBase\":\"0x%llx\",\"rva\":\"0x%llx\",\"pdbUnmatched\":%s,\"symbolType\":%d,\"symbol\":",hasModule?(unsigned long long)module.BaseOfImage:0,hasModule?(unsigned long long)(address-module.BaseOfImage):0,hasModule&&module.PdbUnmatched?"true":"false",hasModule?(int)module.SymType:0);
+    if(hasModule)quoted(module->ImageName);else fputs("null",events);
+    fprintf(events,",\"moduleLookupBase\":\"0x%llx\",\"moduleInfoByAddress\":%s,\"moduleInfoByBase\":%s,\"baseLookupError\":%lu,\"addressLookupError\":%lu,\"moduleBaseLookupError\":%lu,\"moduleBase\":\"0x%llx\",\"rva\":\"0x%llx\",\"pdbUnmatched\":%s,\"symbolType\":%d,\"symbolLookupAttempted\":%s,\"symbolLookupError\":%lu,\"lineLookupAttempted\":%s,\"lineLookupError\":%lu,\"symbol\":",(unsigned long long)lookupBase,hasModuleByAddress?"true":"false",hasModuleByBase?"true":"false",baseLookupError,addressLookupError,moduleBaseLookupError,hasModule?(unsigned long long)module->BaseOfImage:0,hasModule?(unsigned long long)(address-module->BaseOfImage):0,hasModule&&module->PdbUnmatched?"true":"false",hasModule?(int)module->SymType:0,productFrame?"true":"false",symbolLookupError,productFrame?"true":"false",lineLookupError);
     if(hasSymbol)quoted(symbol->Name);else fputs("null",events);
     fprintf(events,",\"symbolDisplacement\":%llu,\"sourceFile\":",(unsigned long long)displacement);
     if(hasLine)quoted(line.FileName);else fputs("null",events);

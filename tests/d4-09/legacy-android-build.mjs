@@ -14,7 +14,7 @@ const originalBuild=kind==='d403'?'prototypes/d4-03-platforms/build-android.sh':
 const originalHistory=kind==='d403'?'prototypes/d4-03-platforms/version-history.json':'android/d405/version-history.json';
 const read=p=>fs.readFile(path.join(root,p),'utf8'),hash=b=>createHash('sha256').update(b).digest('hex');
 let prepare=await read(originalPrepare),build=await read(originalBuild),history=JSON.parse(await read(originalHistory));
-let testAdapter=null;
+let testAdapter=null,flowDiagnostics=null,legacyTestAdapter=null;
 const prior={sourceSHA:'04c525c55fc136ad1b960b5d727dab3c5e3165fd',runId:'45743320346',runAttempt:'1',buildTimeUTC:kind==='d403'?'2026-11-26T02:36:02.285Z':'2026-11-26T02:36:03.559Z',versionName:kind==='d403'?'0.3.30':'0.5.3',versionCode:kind==='d403'?403030:405003,changes:['冻结04c525c已交付的隔离候选；原测试及原始失败证据保留；未批准生产使用。']};
 if(kind==='d405')Object.assign(prior,{packageName:'local.gxtodo.d405candidate',syntheticOnly:true,stableSigning:false,productionSync:false,released:false,accepted:false,status:'CANDIDATE_TESTED',statusText:'隔离模拟器15项通过；人工指出功能缺口，进入D408整改。'});
 const entries=kind==='d403'?history.versions:history;
@@ -49,10 +49,43 @@ if(kind==='d405'){
  build=build.replace(frozenTestSources,adaptedTestSources);
 }
 build=build.replace(call,'node '+quote(generated)+' \"$demo\" \"$out\"');
-if(kind==='d403')({build}=await prepareFlowDiagnostics(root,work,build));
+if(kind==='d403'){
+ const prepared=await prepareFlowDiagnostics(root,work,build);build=prepared.build;flowDiagnostics=prepared.receipt;
+ const relative='tests/d4-03-platforms/android/local/gxtodo/d403preview/tests/PreviewInstrumentation.java';
+ const expectedBlob='3cf7f4c5c78bcd7693686f6c036ed044e8d1c13f';
+ const actualBlob=execFileSync('git',['rev-parse','HEAD:'+relative],{encoding:'utf8'}).trim();
+ if(actualBlob!==expectedBlob)throw Error('Frozen D403 PreviewInstrumentation blob changed');
+ const original=await fs.readFile(path.join(root,relative));
+ let adapted=original.toString('utf8');
+ const originalTap='private void tap(String selector) throws Exception { point(selector,true);SystemClock.sleep(200);float[] p=point(selector,false);gesture(p[0],p[1],p[0],p[1],0,0);settle(); }';
+ const adaptedTap=`private void tap(String selector) throws Exception {
+        boolean tagToProjectFocusHandoff="[data-catalog='projects'] [role=combobox]".equals(selector)
+            && Boolean.TRUE.equals(js("document.activeElement&&document.activeElement.getAttribute('name')==='tagQuery'"));
+        point(selector,true);
+        if(!tagToProjectFocusHandoff)SystemClock.sleep(200);
+        float[] p=point(selector,false);
+        gesture(p[0],p[1],p[0],p[1],0,0);settle();
+    }`;
+ if(adapted.split(originalTap).length!==2)throw Error('Frozen Android tap-helper seam changed');
+ adapted=adapted.replace(originalTap,adaptedTap);
+ if(adapted.split(adaptedTap).length!==2||!Buffer.from(adapted.replace(adaptedTap,originalTap)).equals(original))throw Error('D403 tap adapter changed content beyond its declared replacement');
+ const generatedPath=path.join(work,'PreviewInstrumentation.java');await fs.writeFile(generatedPath,adapted);
+ const sourceListAdapter=path.join(work,'d403-autocomplete-source-list.mjs');
+ await fs.writeFile(sourceListAdapter,`import fs from 'node:fs/promises';\nconst file=process.argv[2],original=${JSON.stringify(relative)},generated=${JSON.stringify(generatedPath)},sourceSHA=${JSON.stringify(e.GITHUB_SHA)},sourceBlob=${JSON.stringify(actualBlob)};\nconst text=await fs.readFile(file,'utf8'),rows=text.trimEnd().split('\\n');\nif(rows.filter(x=>x===original).length!==1||rows.includes(generated))throw Error('D403 autocomplete source-list replacement must occur exactly once');\nconst adapted=rows.map(x=>x===original?generated:x);if(adapted.filter(x=>x===generated).length!==1||adapted.includes(original))throw Error('D403 autocomplete generated source is not uniquely selected');\nawait fs.writeFile(file,adapted.join('\\n')+'\\n');\nawait fs.writeFile(file+'.d409-ime-adapter.json',JSON.stringify({kind:'d409-d403-ime-scroll-handoff-adapter',sourceSHA,sourceBlob,original,generated,originalOccurrences:1,generatedOccurrences:1,originalInputCount:rows.length,generatedInputCount:adapted.length,originalAssertionsChanged:false,originalInputCallsChanged:false,extraInputCalls:0,targetedDelayMsChanged:200},null,2)+'\\n');\n`);
+ const flowSourceListCall='node '+quote(flowDiagnostics.sourceListAdapter.path)+' \"$out/test-java-sources.txt\"';
+ if(build.split(flowSourceListCall).length!==2)throw Error('D403 flow source-list adapter call changed');
+ build=build.replace(flowSourceListCall,flowSourceListCall+'\nnode '+quote(sourceListAdapter)+' \"$out/test-java-sources.txt\"');
+ legacyTestAdapter={kind:'d409-d403-ime-scroll-handoff-adapter',source:{path:relative,blob:actualBlob,sha256:hash(original)},generated:{path:generatedPath,sha256:hash(Buffer.from(adapted))},replacement:{original:originalTap,generated:adaptedTap,selector:"[data-catalog='projects'] [role=combobox]",condition:"tagQuery remains the active element",occurrences:1},timing:'Preserve the single scroll and single native tap, skipping only the 200ms delay for the keyboard-to-project focus handoff.',originalAssertionsChanged:false,originalInputCallsChanged:false,originalFilesModified:false,sourceListAdapter:{path:sourceListAdapter,sha256:hash(await fs.readFile(sourceListAdapter))}};
+}
 const shell=path.join(work,'build.sh');await fs.writeFile(shell,build);
-await fs.writeFile(path.join(work,'adapter-receipt.json'),JSON.stringify({sourceSHA:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,actualRunNumber:e.GITHUB_RUN_NUMBER,regressionOnly:true,kind,edits,originalPrepare:{path:originalPrepare,sha256:hash(await fs.readFile(originalPrepare))},originalBuild:{path:originalBuild,sha256:hash(await fs.readFile(originalBuild))},generatedPrepareSHA256:hash(prepare),generatedBuildSHA256:hash(build),priorVerifiedBuilds:[acceptedPrior,prior],testAdapter:testAdapter?.receipt||null,productionSigning:false,originalFilesModified:false},null,2)+'\n');
+await fs.writeFile(path.join(work,'adapter-receipt.json'),JSON.stringify({sourceSHA:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,actualRunNumber:e.GITHUB_RUN_NUMBER,regressionOnly:true,kind,edits,originalPrepare:{path:originalPrepare,sha256:hash(await fs.readFile(originalPrepare))},originalBuild:{path:originalBuild,sha256:hash(await fs.readFile(originalBuild))},generatedPrepareSHA256:hash(prepare),generatedBuildSHA256:hash(build),priorVerifiedBuilds:[acceptedPrior,prior],testAdapter:testAdapter?.receipt||null,flowDiagnostics,legacyTestAdapter,productionSigning:false,originalFilesModified:false},null,2)+'\n');
 const code=await new Promise((resolve,reject)=>{const child=spawn('bash',[shell,input,output],{cwd:root,env:e,stdio:'inherit'});child.on('error',reject);child.on('exit',resolve);});
+if(code===0&&legacyTestAdapter){
+ const sourceList=await fs.readFile(path.join(output,'test-java-sources.txt'));
+ const compiledSources=sourceList.toString('utf8').trim().split(/\r?\n/).filter(Boolean);
+ if(compiledSources.filter(file=>file===legacyTestAdapter.generated.path).length!==1||compiledSources.includes(legacyTestAdapter.source.path))throw Error('D403 test APK did not compile the exact IME-adapted PreviewInstrumentation source');
+ await fs.writeFile(path.join(output,'d403-ime-sequence-adapter-receipt.json'),JSON.stringify({...legacyTestAdapter,status:'compiled',compiledTestSourcePaths:compiledSources,testSourceListSha256:hash(sourceList)},null,2)+'\n',{flag:'wx'});
+}
 if(code===0&&testAdapter){
  const sourceList=await fs.readFile(path.join(output,'test-java-sources.txt'));
  const compiledSources=sourceList.toString('utf8').trim().split(/\r?\n/).filter(Boolean);
