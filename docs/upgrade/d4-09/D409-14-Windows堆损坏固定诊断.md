@@ -216,3 +216,9 @@ Windows 诊断 `46712672652/a1` 对应 source `fea47367b1f36ca1b315d2b51e5cf2922
 Candidate `46733430468/a1` 在 412px gestural 的 U08 失败，整体 31/32。独立读取官方 Android 归档后确认该手势的 12 个事件全部被系统接受，请求时长 176ms。412px 轮在 y=268 到 y=198 的末段出现 128ms 事件间隔，测得尾段速度约 875px/s，Activity 仍持有窗口焦点。相同提交的 360px gestural 轮该段用时 43ms，速度约 3,256px/s 并通过。屏幕尺寸与手势起终点配置一致，调度停顿是待验证因素，尚不能据此确认根因。
 
 下一候选只将十个 MOVE 点从线性采样改为 cubic ease-in 轨迹，末段加速。保留起终点、单次触摸序列、12 个事件、16ms 最低事件间隔、无补发和无按键回退。回执标记轨迹类型，独立校验器逐点验证采样坐标。修改仅在托管 UI 测试夹具中，产品代码未变。新 SHA Actions 读回之前，失败继续保持打开。
+
+## 2026-12-02 — bfa81f4 D409 Home rerun
+
+Candidate 46743436878/a1 on source bfa81f4de5acfbeb9b31615c4b8406e37dc522b5 passed all four Android size/navigation combinations at 8/8. The 412px gestural U08 Home case accepted all 12 injected events and the system launcher became foreground. Its sampled final velocity was about 6,971 px/s, with trajectory-coordinate error below 0.001 px. This hosted rerun supports the cubic ease-in input change. It does not adjudicate the separate D403 template-restore failure or the Windows heap diagnostic.
+
+Windows diagnostic 46743742248/a1 is still in progress in the Debug CRT allocation/free phase. No final diagnostic result or artifact is available yet.

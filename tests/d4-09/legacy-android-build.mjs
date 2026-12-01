@@ -61,10 +61,22 @@ if(kind==='d403'){
  const adaptedTap=`private void tap(String selector) throws Exception {
         boolean tagToProjectFocusHandoff="[data-catalog='projects'] [role=combobox]".equals(selector)
             && Boolean.TRUE.equals(js("document.activeElement&&document.activeElement.getAttribute('name')==='tagQuery'"));
+        boolean templateRestoreProbe=selector.contains("[data-action=work-restore-templates]");
         point(selector,true);
         if(!tagToProjectFocusHandoff)SystemClock.sleep(200);
         float[] p=point(selector,false);
-        gesture(p[0],p[1],p[0],p[1],0,0);settle();
+        JSONObject targetBefore=null;
+        if(templateRestoreProbe){
+            targetBefore=(JSONObject)js("(function(){var e=document.querySelector("+JSONObject.quote(selector)+"),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),a=hit&&hit.closest('[data-action]');return {route:D4Prototype.getRoute(),id:e.dataset.id||null,connected:e.isConnected,disabled:!!e.disabled,visible:!!(r.width&&r.height),hitMatches:!!hit&&(hit===e||e.contains(hit)),hitAction:a&&a.dataset.action||null,hitId:a&&a.dataset.id||null,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom}};})()");
+            String templateId=targetBefore.getString("id");
+            js("(function(){var rows=[],types=['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click'];function sample(e){if(rows.length>=32)return;var target=e.target,action=target.closest&&target.closest('[data-action]'),touch=e.changedTouches&&e.changedTouches[0];rows.push({type:e.type,trusted:e.isTrusted,action:action&&action.dataset.action||null,id:action&&action.dataset.id||null,target:target.tagName,pointerType:e.pointerType||null,x:Number.isFinite(e.clientX)?e.clientX:touch?touch.clientX:null,y:Number.isFinite(e.clientY)?e.clientY:touch?touch.clientY:null,performanceMillis:performance.now()});}types.forEach(t=>document.addEventListener(t,sample,true));window.__d409TemplateRestoreTapTrace={read:()=>rows,dispose:()=>types.forEach(t=>document.removeEventListener(t,sample,true))};return true;})()");
+        }
+        gesture(p[0],p[1],p[0],p[1],templateRestoreProbe?60:0,0);settle();
+        if(templateRestoreProbe){
+            Object trace=js("(function(){var t=window.__d409TemplateRestoreTapTrace;if(!t)return null;var rows=t.read();t.dispose();delete window.__d409TemplateRestoreTapTrace;return rows;})()");
+            JSONObject targetAfter=(JSONObject)js("(function(){var e=document.querySelector("+JSONObject.quote(selector)+"),t=D4Prototype.repo.demo.templates.find(t=>t.id==="+JSONObject.quote(templateId)+");return {route:D4Prototype.getRoute(),connected:!!e,archived:t?!!t.archived:null,enabled:t?!!t.enabled:null};})()");
+            write("d403-template-restore-tap.json",new JSONObject().put("selector",selector).put("targetBefore",targetBefore).put("targetAfter",targetAfter).put("holdMs",60).put("domEvents",trace));
+        }
     }`;
  if(adapted.split(originalTap).length!==2)throw Error('Frozen Android tap-helper seam changed');
  adapted=adapted.replace(originalTap,adaptedTap);
@@ -88,7 +100,7 @@ if(kind==='d403'){
  const flowSourceListCall='node '+quote(flowDiagnostics.sourceListAdapter.path)+' \"$out/test-java-sources.txt\"';
  if(build.split(flowSourceListCall).length!==2)throw Error('D403 flow source-list adapter call changed');
  build=build.replace(flowSourceListCall,flowSourceListCall+'\nnode '+quote(sourceListAdapter)+' \"$out/test-java-sources.txt\"');
- legacyTestAdapter={kind:'d409-d403-ime-scroll-handoff-adapter',source:{path:relative,blob:actualBlob,sha256:hash(original)},generated:{path:generatedPath,sha256:hash(Buffer.from(adapted))},replacement:{original:originalTap,generated:adaptedTap,selector:"[data-catalog='projects'] [role=combobox]",condition:"tagQuery remains the active element",occurrences:1},timing:'Preserve the single scroll and single native tap, skipping only the 200ms delay for the keyboard-to-project focus handoff.',originalAssertionsChanged:false,originalInputCallsChanged:false,originalFilesModified:false,sourceListAdapter:{path:sourceListAdapter,sha256:hash(await fs.readFile(sourceListAdapter))}};
+ legacyTestAdapter={kind:'d409-d403-hosted-native-tap-diagnostic-adapter',source:{path:relative,blob:actualBlob,sha256:hash(original)},generated:{path:generatedPath,sha256:hash(Buffer.from(adapted))},replacement:{original:originalTap,generated:adaptedTap,selector:"[data-catalog='projects'] [role=combobox]",condition:"tagQuery remains the active element",occurrences:1},targetedProbe:{selector:'[data-action=work-restore-templates]',holdMs:60,receipt:'d403-template-restore-tap.json',recordsTargetStateAndTrustedPointerTouchClickEvents:true},timing:'Preserve the single scroll and single native tap. Skip only the 200ms keyboard-to-project focus delay at its existing exact selector. For the one template-restore tap, hold ACTION_DOWN for 60ms before its sole ACTION_UP and record target state plus trusted DOM input events. All other taps retain the original timing.',originalAssertionsChanged:false,originalInputCallCountChanged:false,originalTapCallCountChanged:false,originalFilesModified:false,sourceListAdapter:{path:sourceListAdapter,sha256:hash(await fs.readFile(sourceListAdapter))}};
 }
 const shell=path.join(work,'build.sh');await fs.writeFile(shell,build);
 await fs.writeFile(path.join(work,'adapter-receipt.json'),JSON.stringify({sourceSHA:e.GITHUB_SHA,runId:e.GITHUB_RUN_ID,runAttempt:e.GITHUB_RUN_ATTEMPT,actualRunNumber:e.GITHUB_RUN_NUMBER,regressionOnly:true,kind,edits,originalPrepare:{path:originalPrepare,sha256:hash(await fs.readFile(originalPrepare))},originalBuild:{path:originalBuild,sha256:hash(await fs.readFile(originalBuild))},generatedPrepareSHA256:hash(prepare),generatedBuildSHA256:hash(build),priorVerifiedBuilds:[acceptedPrior,prior],testAdapter:testAdapter?.receipt||null,flowDiagnostics,legacyTestAdapter,lifecycleBackAdapter,productionSigning:false,originalFilesModified:false},null,2)+'\n');

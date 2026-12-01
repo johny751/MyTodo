@@ -153,14 +153,14 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 37369,
-      "sha256": "1b567210a1d7d54d474b2602ae37a0fb9d306e656a314cfabccfb72b7f04b999",
+      "bytes": 38066,
+      "sha256": "df9ced424ff2bf95c61f9f36e23cdc8078d00ea4bc5268fe5e6b297bb5820083",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
       "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
-      "bytes": 9414,
-      "sha256": "0915df20630851da50a55495fe009fe169c71817b0903e426a9a2b770c4603d2",
+      "bytes": 10931,
+      "sha256": "15616eb47ed9fd2445814621ca42c169623da71478ab5cb0e0008b764861d37b",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -447,8 +447,8 @@
     },
     {
       "path": "tests/d4-09/legacy-android-build.mjs",
-      "bytes": 14505,
-      "sha256": "541b19aa45a5b543e3c373952c939ee5ebd5a036210c9ab05ed22ffa6d38952a",
+      "bytes": 17347,
+      "sha256": "597493460fe01e1e4b7db020a65430a4802d1f7c0e788978997b4d3d69f51419",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
