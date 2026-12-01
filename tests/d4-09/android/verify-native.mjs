@@ -31,7 +31,7 @@ function verifyGesturalHomeReceipt(phase) {
  assert.equal(candidates.length,1,phase+' has exactly one raw system Home input receipt');
  const {receipt}=candidates[0];
  for(const [key,value] of Object.entries({sourceSHA:base.sourceSHA,runId:base.runId,runAttempt:base.runAttempt,packageName:base.packageName,phase,case:expectedCase,label:'system-bottom-home'}))assert.equal(receipt[key],value,'Home receipt '+key);
- const spacingMs=8;
+ const spacingMs=16;
  assert.equal(receipt.events.length,12,'one DOWN, ten MOVE, one UP');
  assert.equal(receipt.requestedDurationMs,(receipt.events.length-1)*spacingMs);
  assert.equal(receipt.minimumMoveSpacingMs,spacingMs);

@@ -170,3 +170,9 @@ Windows 诊断 `46556500566/a1` 官方归档 SHA-256、ZIP CRC 及 3,882 个运�
 ## 2026-12-01 — PageHeap 外部调试器捕获待托管验证
 
 3251d45 的补充 PageHeap 运行已在 Actions 中启用并恢复目标 EXE 的 IFEO 配置，但五次固定拖动仍发生访问冲突。下一轮会在同一 PageHeap 配置生效期间，用已有 `legacy-debugger.exe` 对同一 EXE 再执行五次；每轮核验当前构建的 PDB，并保留首个访问冲突、线程上下文、调用栈和转储。原始五次复跑、补充调试器复跑和注册表恢复分别记录，调试器新增报告不会覆盖原报告或把失败改记为通过。此扩展尚未经过 Actions 验证。
+
+## 2026-12-01 — 725dde3 工作流参数续行缺失
+
+`46580826913/a1` 已终态 failure。该 SHA 的候选还在 Windows/Android 遗留回归上失败。诊断步骤虽然显示 GitHub Actions `conclusion=success`，但步骤配置了 `continue-on-error`。原始日志精确记录参数检查失败 `Full PageHeap diagnostics require the existing matching-symbol external debugger.`，源自参数必填检查，定位于调用处的 PowerShell 续行符遗漏。独立读取官方 artifact SHA-256 与 ZIP CRC 后，确认压缩包没有 PageHeap 输出目录、PageHeap manifest 或调试器报告。因此这次没有启动 PageHeap 拖动，也没有在 PageHeap 路径修改 IFEO。工作流已补上续行符。新 SHA Actions 需要验证实际参数绑定、五轮匹配 PDB 调试器报告和配置恢复回执。
+
+同 SHA Candidate `46580710483/a1` 的 Android UI 四配置为 31/32。唯一失败发生于 412px gestural 的 U08 system Home。全部 12 个物理 MotionEvent 被接受，但 Home 没有使 Activity 失去焦点。此前 `835d43c` 使用 16ms 间隔的 Home 输入回执通过，`659f107` 的 8ms 间隔虽被设备接受，却以更高速度发生此焦点失败。因此新候选恢复 16ms 步进，并在同源模拟器回归中重新核验实际 Home 回执。Android D408 通知原套件另有一次 `actions` 数组为 null 的历史失败，保留待复现与归因。

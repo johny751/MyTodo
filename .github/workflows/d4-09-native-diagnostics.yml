@@ -270,7 +270,7 @@ jobs:
             -ExpectedExeSha256 $report.executable.sha256 `
             -SourceRoot $env:GITHUB_WORKSPACE `
             -OriginalEvidenceDirectory $original `
-            -OutputDirectory "$env:RUNNER_TEMP/d4-legacy-drag-diag-pageheap-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+            -OutputDirectory "$env:RUNNER_TEMP/d4-legacy-drag-diag-pageheap-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" `
             -ExternalDebuggerPath "$env:RUNNER_TEMP/d409-debug-observer/legacy-debugger.exe"
           exit $LASTEXITCODE
       - name: Preserve the original executable, matching PDB, stacks, dumps and every failure
