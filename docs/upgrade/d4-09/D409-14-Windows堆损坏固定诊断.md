@@ -157,3 +157,12 @@ Candidate `46545067926/a1` 的官方归档已全部收齐并通过官方摘要�
 Windows 诊断 `46545067790/a1` 的 Debug CRT 构建均有匹配 PDB，固定 20 次。原始拖动 13/20 次以 `0xC0000374` 退出；直接 Back 10/20 次堆损坏；逐断言 Back 5/20 次堆损坏、15/20 次完成；Back 检查点组 5/20 次堆损坏、1/20 次访问冲突、14/20 次完成；鼠标消息检查点组 11/20 次堆损坏、9/20 次完成。另一个仅启用 `_CRTDBG_ALLOC_MEM_DF` 的分配检查组 20/20 次以 `0xC0000374` 退出。异常栈没有定位首次写坏堆的位置，已记录的检查点均为有效。
 
 本轮构建了启用 `_CRTDBG_CHECK_ALWAYS_DF` 的测试副本及匹配 PDB，但没有执行 20 次诊断。原九套件命令误指向不存在的 `tests/d4-04-native-regression.mjs`，因此该步骤在启动前失败；后续门禁又读取该 `continue-on-error` 步骤的 `outcome`，导致诊断跳过。已改为调用实际存在的 `scripts/d4-04-native-regression.mjs`，并根据其步骤 `conclusion` 继续诊断。此工作流修正和 Check-Always 结果待新 SHA 的 GitHub Actions 验证。
+
+
+## 2026-12-01 — 2c3f03f 诊断归档读回与 PageHeap 后备路径
+
+Windows 诊断 `46556500566/a1` 官方归档 SHA-256、ZIP CRC 及 3,882 个运行输出文件均已核验。七种模式每种固定执行 20 次，匹配 PDB 均为 20/20：原始组 9 次完成、11 次以 `0xC0000374` 退出；直接 Back 组 6 次完成、14 次堆损坏；鼠标消息组 7 次完成、13 次堆损坏；逐断言 HeapValidate 组 10/10；逐断言 Debug CRT 组 1 次完成、19 次堆损坏；`_CRTDBG_CHECK_ALWAYS_DF` 组 0/20 完成；高频 HeapValidate 组 7 次完成、12 次堆损坏、1 次 `0xC0000005`。所有已记录的 HeapValidate 与 CRT 检查均为 valid，没有捕获首次无效检查点。匹配 PDB 的符号栈在 `query_rows`、列表绘制、Undo 记录读取及 cJSON 分配/解析路径上观察到异常。这些是检测位置，不能证明首次非法写入位置。
+
+该运行请求了 Full PageHeap，但托管 runner 未安装 GFlags，原逻辑因此跳过五次 PageHeap 拖动。PageHeap IFEO 原始快照为空，WER 注册表恢复回执为 `restored=true` 且无错误。候选 Android 原回归已另行从官方 artifact 独立读回，为 57/58，唯一失败 `android-touch-and-keyboard-autocomplete`。报告散列、artifact 官方摘要和 ZIP CRC 记录在 `evidence-readbacks/D409-2C3F03F-46556500863-ANDROID-CANDIDATE-READBACK.json`。Design 为 96/96，冻结 C0 读回为 936/936 执行与比较、702 条来源链、15,738 个 payload 和 176 个 lifecycle 散列，0 错误；Candidate 仍为 failure。
+
+新增的 hosted-only PageHeap 后备路径在 GFlags 缺失时只修改目标 EXE 对应的 HKLM64 IFEO 键，保留其他 GlobalFlag 位、设置 `GlobalFlag` 的 PageHeap 位及 `PageHeapFlags=2`，逐值快照并验证后才执行五次合成拖动。结束时精确还原原键和值并比对键存在性，且要求诊断进程已退出。现有 GFlags 路径保持独立。当前只完成静态源码修改，PowerShell 解析、准入清单刷新及下一 SHA Actions 结果待完成，不能记为 PageHeap 已执行或根因已定位。

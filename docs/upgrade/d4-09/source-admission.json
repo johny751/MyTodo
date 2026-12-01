@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 26224,
-      "sha256": "1b284f175eaf53daf5b329009e320463d6e1810a0996b6926ac188ea0a397c49",
+      "bytes": 28329,
+      "sha256": "ba7b6b8230b5933fa1c0db3f3f92d6f69a9fa2d6187826fee3b4ffec82ee88dd",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -543,8 +543,8 @@
     },
     {
       "path": "tests/d4-09/windows/legacy-drag-diagnostics.ps1",
-      "bytes": 43766,
-      "sha256": "937ad0bb923af31fa0d64ad76ceb77440dad57fd3df3cc5a54255b6d126b622a",
+      "bytes": 47052,
+      "sha256": "7aeab904183b52fc38e26f48ce1e2a98e4936bfe6983b7b51e3ce266fc117a2c",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
