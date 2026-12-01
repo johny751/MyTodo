@@ -149,3 +149,11 @@ SHA `cd82229cb7594ba09770057ff1c890c09cb7353d` 的 Windows 诊断 artifact `1543
 后续 hosted-only 对照在逐断言 Debug CRT 测试变体上单独启用 `_CRTDBG_CHECK_ALWAYS_DF`，使 CRT 在每次分配和释放时检查堆。保留 `/MTd`、冻结产品/GUI/详情源码及匹配 PDB。该次只改变自动检查频率，暂不启用延迟释放，以便把结果归因到分配/释放边界检查。
 
 15ff62c 的复核也确认 96 DPI N409-12 原始报告为 23/24，失败消息是 `Text read timeout: 2687558 msg=13`，清理阶段的另一个窗口文本读取也超时。144 DPI 为 24/24。失败报告、窗口读回和截图仍保存在对应的官方归档中。5 秒读取上限尚待新 SHA 验证。
+
+## 2026-12-01 — c8ce212 Debug CRT 分配检查读回
+
+Candidate `46545067926/a1` 的官方归档已全部收齐并通过官方摘要与 ZIP CRC 核验。Windows D409 UI 在 96/144 DPI 各 24/24，计时历史各 10/10；Android D409 UI 32/32，适配保留回归 58/58。Candidate 仍失败：Windows 原九套 `legacy-drag` 以 `0xC0000005` 退出，Android 原 D403 回归 56/58，失败项为 `android-native-timer-real-buttons-pause-resume` 的 `Native start button` 和 `android-native-floating-selection-lifecycle-copy-paste` 的 WebView Activity 焦点恢复。
+
+Windows 诊断 `46545067790/a1` 的 Debug CRT 构建均有匹配 PDB，固定 20 次。原始拖动 13/20 次以 `0xC0000374` 退出；直接 Back 10/20 次堆损坏；逐断言 Back 5/20 次堆损坏、15/20 次完成；Back 检查点组 5/20 次堆损坏、1/20 次访问冲突、14/20 次完成；鼠标消息检查点组 11/20 次堆损坏、9/20 次完成。另一个仅启用 `_CRTDBG_ALLOC_MEM_DF` 的分配检查组 20/20 次以 `0xC0000374` 退出。异常栈没有定位首次写坏堆的位置，已记录的检查点均为有效。
+
+本轮构建了启用 `_CRTDBG_CHECK_ALWAYS_DF` 的测试副本及匹配 PDB，但没有执行 20 次诊断。原九套件命令误指向不存在的 `tests/d4-04-native-regression.mjs`，因此该步骤在启动前失败；后续门禁又读取该 `continue-on-error` 步骤的 `outcome`，导致诊断跳过。已改为调用实际存在的 `scripts/d4-04-native-regression.mjs`，并根据其步骤 `conclusion` 继续诊断。此工作流修正和 Check-Always 结果待新 SHA 的 GitHub Actions 验证。

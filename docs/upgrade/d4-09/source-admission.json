@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/d4-09-native-diagnostics.yml",
-      "bytes": 21530,
-      "sha256": "5043cba21301c1e6c6060d14b1dfa4a9dcf61275967d99119996ed72712acc7d",
+      "bytes": 21535,
+      "sha256": "2423b67a1677da6131b612620aee8252dfdf4172b34cff44dd84f957b89aef87",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-14-Windows堆损坏固定诊断.md",
-      "bytes": 24595,
-      "sha256": "7805effe52cd91b7538fc5c7d364c448b5acf84d7cc07de0593bf79638d6bddf",
+      "bytes": 26224,
+      "sha256": "1b284f175eaf53daf5b329009e320463d6e1810a0996b6926ac188ea0a397c49",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {

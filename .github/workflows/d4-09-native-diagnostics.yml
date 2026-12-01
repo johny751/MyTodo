@@ -238,10 +238,10 @@ jobs:
         id: crt_check_always_original
         if: ${{ !cancelled() && steps.crt_check_always_product.outcome == 'success' }}
         continue-on-error: true
-        run: node tests/d4-04-native-regression.mjs "$env:RUNNER_TEMP/d409-crt-check-always-probe/MyTodo-D408-Candidate.exe" "$env:RUNNER_TEMP/d4-d409-crt-check-always-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+        run: node scripts/d4-04-native-regression.mjs "$env:RUNNER_TEMP/d409-crt-check-always-probe/MyTodo-D408-Candidate.exe" "$env:RUNNER_TEMP/d4-d409-crt-check-always-original-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
       - name: Twenty fixed Debug CRT allocation and free checks
         id: crt_check_always_diagnostic
-        if: ${{ !cancelled() && steps.crt_check_always_product.outcome == 'success' && steps.crt_check_always_original.outcome == 'success' && steps.observer.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.crt_check_always_product.outcome == 'success' && steps.crt_check_always_original.conclusion == 'success' && steps.observer.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 40
         env:
