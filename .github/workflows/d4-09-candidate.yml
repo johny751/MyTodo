@@ -515,10 +515,10 @@ jobs:
           java-version: '17'
       - name: Prepare official SDK and build tools
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
-      - name: Compile D408 isolated application and instrumentation
+      - name: Compile D408 isolated application and instrumentation through the D409 test adapter
         run: |
           node tests/d4-ui/build-demo.mjs "$RUNNER_TEMP/d4-d408-ui-$GITHUB_RUN_ID"
-          bash android/d408/build-android-d408.sh "$RUNNER_TEMP/d4-d408-ui-$GITHUB_RUN_ID/mytodo-d4-01-demo.html" "$RUNNER_TEMP/d408-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          node tests/d4-09/android/build-d408-candidate.mjs "$RUNNER_TEMP/d4-d408-ui-$GITHUB_RUN_ID/mytodo-d4-01-demo.html" "$RUNNER_TEMP/d408-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - name: Prepare official Ubuntu emulator host dependency
         run: |
           if ! ldconfig -p | grep -q 'libpulse.so.0'; then
@@ -543,9 +543,11 @@ jobs:
             ${{ runner.temp }}/d408-native-*/*.json
             ${{ runner.temp }}/d408-native-*/*.txt
             ${{ runner.temp }}/d408-native-*/*.log
+            ${{ runner.temp }}/d408-native-*/d408-test-adapter/
             ${{ runner.temp }}/d408-native-*/native-evidence/
             ${{ runner.temp }}/d408-native-*/d409-native-ui-evidence/
             ${{ runner.temp }}/d408-native-*/d409-ui-test-build/*.txt
+            ${{ runner.temp }}/d409-d408-builder-${{ github.run_id }}-${{ github.run_attempt }}/
             ${{ runner.temp }}/d403-emulator-*.log
           if-no-files-found: error
 

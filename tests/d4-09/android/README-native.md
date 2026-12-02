@@ -4,7 +4,7 @@ Prepared 2026-11-28 (Asia/Shanghai). This is source and a test contract, not a p
 
 ## Integration
 
-The D4-09 candidate workflow first builds the existing candidate and its frozen original tests through `android/d408/build-android-d408.sh`. In the same Actions job and output directory:
+The D4-09 candidate workflow invokes `tests/d4-09/android/build-d408-candidate.mjs`. It verifies the exact frozen `android/d408/build-android-d408.sh` Git blob, writes a temporary copy under `RUNNER_TEMP`, and inserts one call that prepares the notification-readiness test copy immediately before the frozen test source list is compiled. The tracked D408 builder and original test source remain unchanged. The temporary builder receipt and generated test source receipt are uploaded with the same Actions run. The app and original suite are then built in the same Actions output directory:
 
 ```sh
 bash tests/d4-09/android/build-tests.sh "$RUNNER_TEMP/d408-native-candidate"
@@ -53,4 +53,6 @@ The shared app's content activation band is 64 CSS pixels. Its original directio
 
 `d409-ui-test-build.json` records exact source/run identity, the test APK's hash, its same-run signer and the test source hashes. `d409-native-ui-evidence` retains four raw instrumentation streams, requested and observed display/navigation configuration, raw input receipts, full PNG screenshots and SHA-256 values, failure window dumps, raw logcat, service and overlay dumps, and the original device evidence TAR. The aggregate rejects missing/duplicate case IDs, mismatched identities, missing screenshot bytes and incomplete old coverage. Each phase also requires the exact 13 U04 route visits and 13 original route screenshots attributed to U04; missing or failed visits remain failures and do not generate replacement images or extra cases.
 
-This matrix covers the official isolated Android emulator. It is not physical-device/OEM certification, predictive-Back animation validation, quick-switch testing, production admission, stable signing or overwrite-upgrade approval. The original process-death/reboot/service/alarm tests remain the authority for their retained cases. No local app test, emulator, compilation, SQLite execution or runnable packaging is allowed for this project.
+This matrix covers the official isolated Android emulator. It is not physical-device/OEM certification, predictive-Back animation validation, quick-switch testing, production admission, stable signing or overwrite-upgrade approval. The original process-death/reboot/service/alarm tests remain the authority for their retained cases.
+
+The owner authorized a local compile-only pass on 2026-12-02 to shorten source feedback. It uses the shared JDK 17 and Android SDK 36 already installed on the workstation, and keeps generated intermediates under `D:/Codex/outputs`. The official Actions build continues to compile with Android API 35 and build-tools 35.0.0 and supplies the candidate APK, same-run signing and emulator evidence. Local compilation is not an emulator result or candidate acceptance.

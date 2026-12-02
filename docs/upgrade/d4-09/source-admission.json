@@ -15,8 +15,8 @@
     },
     {
       "path": ".github/workflows/d4-09-candidate.yml",
-      "bytes": 34532,
-      "sha256": "69cac015118a13dd6f488f060930b98e0a93c0bc912087974252cdcec82786d1",
+      "bytes": 34733,
+      "sha256": "516e65ba5045461553f6e0bdcbe3ee02186f4f99ed43fa8a4b34c621c01b89fc",
       "reason": "Authorized hosted-only D4-09 source binding, build, regression and artifact orchestration"
     },
     {
@@ -159,8 +159,8 @@
     },
     {
       "path": "docs/upgrade/d4-09/D409-15-接续候选输入验证.md",
-      "bytes": 14444,
-      "sha256": "605dd31d6ed92911ffc9dbfb02fd4cf927c7088f60c0ee7df170bde64ee1178d",
+      "bytes": 19176,
+      "sha256": "409f32cb7ba178635fc6aa8178aacac1ef2985da4f19145248843af1f8b40328",
       "reason": "D4-09 owner authorization, implementation decisions, coverage and candidate evidence documentation"
     },
     {
@@ -369,14 +369,20 @@
     },
     {
       "path": "tests/d4-09/android/README-native.md",
-      "bytes": 8756,
-      "sha256": "29b5b2d37f2eccfaad7dcc2f8aa7c8183922437ba70d52d62a51447d87c20cd4",
+      "bytes": 9514,
+      "sha256": "6f633b093f4aea97659dcdd348bbca862df563a1e2fd6153b342d61e200fbe03",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
       "path": "tests/d4-09/android/README.md",
       "bytes": 3886,
       "sha256": "ba60b03e506d6b74d5bd76c2b940803ef64dd2ce3f1919e68aa9c55ae23bc878",
+      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
+      "path": "tests/d4-09/android/build-d408-candidate.mjs",
+      "bytes": 4381,
+      "sha256": "73d8387b4df8d7730d28479ac67ada4a663e01638ef118206a04291fd8a4ef11",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
@@ -416,6 +422,12 @@
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
+      "path": "tests/d4-09/android/prepare-d408-notification-adapter.mjs",
+      "bytes": 5471,
+      "sha256": "7292a4b8b32a6e80b1556309eeea3aa572b05f42103ebf6e159b09437b7d1a89",
+      "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
+    },
+    {
       "path": "tests/d4-09/android/prototype-cases.mjs",
       "bytes": 30145,
       "sha256": "f145270535e6c641a72740d43bef75df0acb853d20f3d68e2bc8828549195703",
@@ -447,8 +459,8 @@
     },
     {
       "path": "tests/d4-09/legacy-android-build.mjs",
-      "bytes": 17384,
-      "sha256": "dedc17053125fba39f44bed4e0205195be245e882a7593f31f7255db9851bb06",
+      "bytes": 18058,
+      "sha256": "8b9e28679eb0525315c223df861c44329037f55fb471a9f4d8810c8b1c2c1f31",
       "reason": "Separate D4-09 candidate validation or artifact receipts; original baseline tests remain frozen"
     },
     {
